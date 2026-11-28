@@ -45,8 +45,18 @@ pub trait PseudoElement<'i>: Sized + ToCss {
     false
   }
 
-  fn is_scroll_marker(&self) -> bool {
-    false
+  /// Whether `pseudo_class` may follow this pseudo-element.
+  ///
+  /// Selectors 4 allows only the user action pseudo-classes after a
+  /// pseudo-element; a pseudo-element that a spec gives more states to
+  /// overrides this.
+  ///
+  /// https://drafts.csswg.org/selectors-4/#pseudo-element-states
+  fn is_valid_pseudo_class_after(
+    &self,
+    pseudo_class: &<Self::Impl as SelectorImpl<'i>>::NonTSPseudoClass,
+  ) -> bool {
+    pseudo_class.is_user_action_state()
   }
 
   fn is_unknown(&self) -> bool {
@@ -73,18 +83,6 @@ pub trait NonTSPseudoClass<'i>: Sized + ToCss {
 
   fn is_valid_after_webkit_scrollbar(&self) -> bool {
     false
-  }
-
-  /// Whether this pseudo-class may follow a `::scroll-marker` pseudo-element.
-  ///
-  /// Selectors 4 allows only the user action pseudo-classes after a
-  /// pseudo-element. css-overflow-5 extends that for scroll markers: it
-  /// defines `:target-current`, `:target-before` and `:target-after`
-  /// specifically to match them.
-  ///
-  /// https://drafts.csswg.org/css-overflow-5/#selectordef-target-current
-  fn is_valid_after_scroll_marker(&self) -> bool {
-    self.is_user_action_state()
   }
 
   fn visit<V>(&self, _visitor: &mut V) -> bool
@@ -153,7 +151,6 @@ bitflags! {
         const AFTER_WEBKIT_SCROLLBAR = 1 << 8;
         const AFTER_VIEW_TRANSITION = 1 << 9;
         const AFTER_UNKNOWN_PSEUDO_ELEMENT = 1 << 10;
-        const AFTER_SCROLL_MARKER = 1 << 11;
     }
 }
 
@@ -451,6 +448,7 @@ impl<'i, Impl: SelectorImpl<'i>> SelectorList<'i, Impl> {
       &mut SelectorParsingState::empty(),
       error_recovery,
       nesting_requirement,
+      None,
     )
   }
 
@@ -461,6 +459,7 @@ impl<'i, Impl: SelectorImpl<'i>> SelectorList<'i, Impl> {
     state: &mut SelectorParsingState,
     recovery: ParseErrorRecovery,
     nesting_requirement: NestingRequirement,
+    after_pseudo_element: Option<&Impl::PseudoElement>,
   ) -> Result<Self, ParseError<'i, P::Error>>
   where
     P: Parser<'i, Impl = Impl>,
@@ -470,7 +469,13 @@ impl<'i, Impl: SelectorImpl<'i>> SelectorList<'i, Impl> {
     loop {
       let selector = input.parse_until_before(Delimiter::Comma, |input| {
         let mut selector_state = original_state;
-        let result = parse_selector(parser, input, &mut selector_state, nesting_requirement);
+        let result = parse_selector(
+          parser,
+          input,
+          &mut selector_state,
+          nesting_requirement,
+          after_pseudo_element,
+        );
         if selector_state.contains(SelectorParsingState::AFTER_NESTING) {
           state.insert(SelectorParsingState::AFTER_NESTING)
         }
@@ -595,7 +600,7 @@ where
 {
   let mut child_state =
     *state | SelectorParsingState::DISALLOW_PSEUDOS | SelectorParsingState::DISALLOW_COMBINATORS;
-  let result = parse_selector(parser, input, &mut child_state, NestingRequirement::None)?;
+  let result = parse_selector(parser, input, &mut child_state, NestingRequirement::None, None)?;
   if child_state.contains(SelectorParsingState::AFTER_NESTING) {
     state.insert(SelectorParsingState::AFTER_NESTING)
   }
@@ -2133,6 +2138,7 @@ fn parse_selector<'i, 't, P, Impl>(
   input: &mut CssParser<'i, 't>,
   state: &mut SelectorParsingState,
   nesting_requirement: NestingRequirement,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<Selector<'i, Impl>, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -2150,7 +2156,7 @@ where
 
   'outer_loop: loop {
     // Parse a sequence of simple selectors.
-    let empty = parse_compound_selector(parser, state, input, &mut builder)?;
+    let empty = parse_compound_selector(parser, state, input, &mut builder, after_pseudo_element)?;
     if empty {
       return Err(input.new_custom_error(if builder.has_combinators() {
         SelectorParseErrorKind::DanglingCombinator
@@ -2267,6 +2273,7 @@ impl<'i, Impl: SelectorImpl<'i>> Selector<'i, Impl> {
       input,
       &mut SelectorParsingState::empty(),
       NestingRequirement::None,
+      None,
     )
   }
 }
@@ -2303,7 +2310,7 @@ where
     nesting_requirement = NestingRequirement::None;
   }
 
-  let mut selector = parse_selector(parser, input, state, nesting_requirement)?;
+  let mut selector = parse_selector(parser, input, state, nesting_requirement, None)?;
   if let Some(combinator) = combinator {
     // https://www.w3.org/TR/selectors/#absolutizing
     selector.1.push(Component::Combinator(combinator));
@@ -2682,6 +2689,7 @@ fn parse_negation<'i, 't, P, Impl>(
   parser: &P,
   input: &mut CssParser<'i, 't>,
   state: &mut SelectorParsingState,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<Component<'i, Impl>, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -2695,6 +2703,7 @@ where
     &mut child_state,
     ParseErrorRecovery::DiscardList,
     NestingRequirement::None,
+    after_pseudo_element,
   )?;
 
   if child_state.contains(SelectorParsingState::AFTER_NESTING) {
@@ -2715,6 +2724,7 @@ fn parse_compound_selector<'i, 't, P, Impl>(
   state: &mut SelectorParsingState,
   input: &mut CssParser<'i, 't>,
   builder: &mut SelectorBuilder<'i, Impl>,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<bool, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -2723,6 +2733,7 @@ where
   input.skip_whitespace();
 
   let mut empty = true;
+  let mut pseudo_element = None;
   if parser.is_nesting_allowed() && input.try_parse(|input| input.expect_delim('&')).is_ok() {
     state.insert(SelectorParsingState::AFTER_NESTING);
     builder.push_simple_selector(Component::Nesting);
@@ -2734,7 +2745,8 @@ where
   }
 
   loop {
-    let result = match parse_one_simple_selector(parser, input, state)? {
+    let after = pseudo_element.as_ref().or(after_pseudo_element);
+    let result = match parse_one_simple_selector(parser, input, state, after)? {
       None => break,
       Some(result) => result,
     };
@@ -2808,9 +2820,7 @@ where
         if p.is_view_transition() {
           state.insert(SelectorParsingState::AFTER_VIEW_TRANSITION);
         }
-        if p.is_scroll_marker() {
-          state.insert(SelectorParsingState::AFTER_SCROLL_MARKER);
-        }
+        pseudo_element = Some(p.clone());
         builder.push_simple_selector(Component::PseudoElement(p));
       }
     }
@@ -2822,6 +2832,7 @@ fn parse_is_or_where<'i, 't, P, Impl>(
   parser: &P,
   input: &mut CssParser<'i, 't>,
   state: &mut SelectorParsingState,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
   component: impl FnOnce(Box<[Selector<'i, Impl>]>) -> Component<'i, Impl>,
 ) -> Result<Component<'i, Impl>, ParseError<'i, P::Error>>
 where
@@ -2842,6 +2853,7 @@ where
     &mut child_state,
     parser.is_and_where_error_recovery(),
     NestingRequirement::None,
+    after_pseudo_element,
   )?;
   if child_state.contains(SelectorParsingState::AFTER_NESTING) {
     state.insert(SelectorParsingState::AFTER_NESTING)
@@ -2877,6 +2889,7 @@ fn parse_functional_pseudo_class<'i, 't, P, Impl>(
   input: &mut CssParser<'i, 't>,
   name: CowRcStr<'i>,
   state: &mut SelectorParsingState,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<Component<'i, Impl>, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -2889,8 +2902,8 @@ where
       "nth-last-of-type" => return parse_nth_pseudo_class(parser, input, *state, NthType::LastOfType),
       "nth-col" => return parse_nth_pseudo_class(parser, input, *state, NthType::Col),
       "nth-last-col" => return parse_nth_pseudo_class(parser, input, *state, NthType::LastCol),
-      "is" if parser.parse_is_and_where() => return parse_is_or_where(parser, input, state, Component::Is),
-      "where" if parser.parse_is_and_where() => return parse_is_or_where(parser, input, state, Component::Where),
+      "is" if parser.parse_is_and_where() => return parse_is_or_where(parser, input, state, after_pseudo_element, Component::Is),
+      "where" if parser.parse_is_and_where() => return parse_is_or_where(parser, input, state, after_pseudo_element, Component::Where),
       "has" => return parse_has(parser, input, state),
       "host" => {
           if !state.allows_tree_structural_pseudo_classes() {
@@ -2899,13 +2912,15 @@ where
           return Ok(Component::Host(Some(parse_inner_compound_selector(parser, input, state)?)));
       },
       "not" => {
-          return parse_negation(parser, input, state)
+          return parse_negation(parser, input, state, after_pseudo_element)
       },
       _ => {}
   }
 
   if let Some(prefix) = parser.parse_any_prefix(&name) {
-    return parse_is_or_where(parser, input, state, |selectors| Component::Any(prefix, selectors));
+    return parse_is_or_where(parser, input, state, after_pseudo_element, |selectors| {
+      Component::Any(prefix, selectors)
+    });
   }
 
   if !state.allows_custom_functional_pseudo_classes() {
@@ -2953,6 +2968,7 @@ where
     &mut child_state,
     ParseErrorRecovery::IgnoreInvalidSelector,
     NestingRequirement::None,
+    None,
   )?;
   Ok(Component::NthOf(NthOfSelectorData::new(
     nth_data,
@@ -2980,6 +2996,7 @@ fn parse_one_simple_selector<'i, 't, P, Impl>(
   parser: &P,
   input: &mut CssParser<'i, 't>,
   state: &mut SelectorParsingState,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<Option<SimpleSelectorParseResult<'i, Impl>>, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -3084,9 +3101,11 @@ where
         SimpleSelectorParseResult::PseudoElement(pseudo_element)
       } else {
         let pseudo_class = if is_functional {
-          input.parse_nested_block(|input| parse_functional_pseudo_class(parser, input, name, state))?
+          input.parse_nested_block(|input| {
+            parse_functional_pseudo_class(parser, input, name, state, after_pseudo_element)
+          })?
         } else {
-          parse_simple_pseudo_class(parser, location, name, *state)?
+          parse_simple_pseudo_class(parser, location, name, *state, after_pseudo_element)?
         };
         SimpleSelectorParseResult::SimpleSelector(pseudo_class)
       }
@@ -3107,6 +3126,7 @@ fn parse_simple_pseudo_class<'i, P, Impl>(
   location: SourceLocation,
   name: CowRcStr<'i>,
   state: SelectorParsingState,
+  after_pseudo_element: Option<&Impl::PseudoElement>,
 ) -> Result<Component<'i, Impl>, ParseError<'i, P::Error>>
 where
   P: Parser<'i, Impl = Impl>,
@@ -3146,12 +3166,12 @@ where
     if !pseudo_class.is_valid_after_webkit_scrollbar() {
       return Err(location.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterWebKitScrollbar));
     }
-  } else if state.intersects(SelectorParsingState::AFTER_SCROLL_MARKER) {
-    if !pseudo_class.is_valid_after_scroll_marker() {
-      return Err(location.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterPseudoElement));
-    }
   } else if state.intersects(SelectorParsingState::AFTER_PSEUDO_ELEMENT) {
-    if !pseudo_class.is_user_action_state() {
+    let is_valid = match after_pseudo_element {
+      Some(pseudo_element) => pseudo_element.is_valid_pseudo_class_after(&pseudo_class),
+      None => pseudo_class.is_user_action_state(),
+    };
+    if !is_valid {
       return Err(location.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterPseudoElement));
     }
   } else if !pseudo_class.is_valid_before_webkit_scrollbar() {

@@ -16,7 +16,7 @@ use crate::vendor_prefix::VendorPrefix;
 use crate::visitor::{Visit, VisitTypes, Visitor};
 use crate::{macros::enum_property, values::string::CowArcStr};
 use cssparser::*;
-use parcel_selectors::parser::{NthType, SelectorParseErrorKind};
+use parcel_selectors::parser::{NonTSPseudoClass as _, NthType, SelectorParseErrorKind};
 use parcel_selectors::{
   attr::{AttrSelectorOperator, ParsedAttrSelectorOperation, ParsedCaseSensitivity},
   parser::SelectorImpl,
@@ -271,10 +271,7 @@ impl<'a, 'i> parcel_selectors::parser::Parser<'i> for SelectorParser<'a, 'i> {
     name: CowRcStr<'i>,
   ) -> Result<PseudoElement<'i>, ParseError<'i, Self::Error>> {
     use PseudoElement::*;
-    let scroll_navigation_controls = self
-      .options
-      .flags
-      .contains(ParserFlags::SCROLL_NAVIGATION_CONTROLS);
+    let scroll_navigation_controls = self.options.flags.contains(ParserFlags::SCROLL_NAVIGATION_CONTROLS);
     let pseudo_element = match_ignore_ascii_case! { &name,
       "before" => Before,
       "after" => After,
@@ -335,10 +332,7 @@ impl<'a, 'i> parcel_selectors::parser::Parser<'i> for SelectorParser<'a, 'i> {
     arguments: &mut Parser<'i, 't>,
   ) -> Result<<Self::Impl as SelectorImpl<'i>>::PseudoElement, ParseError<'i, Self::Error>> {
     use PseudoElement::*;
-    let scroll_navigation_controls = self
-      .options
-      .flags
-      .contains(ParserFlags::SCROLL_NAVIGATION_CONTROLS);
+    let scroll_navigation_controls = self.options.flags.contains(ParserFlags::SCROLL_NAVIGATION_CONTROLS);
     let pseudo_element = match_ignore_ascii_case! { &name,
       "cue" => CueFunction { selector: Box::new(Selector::parse(self, arguments)?) },
       "cue-region" => CueRegionFunction { selector: Box::new(Selector::parse(self, arguments)?) },
@@ -655,16 +649,6 @@ impl<'i> parcel_selectors::parser::NonTSPseudoClass<'i> for PseudoClass<'i> {
         | PseudoClass::FocusWithin
         | PseudoClass::FocusVisible
     )
-  }
-
-  fn is_valid_after_scroll_marker(&self) -> bool {
-    // css-overflow-5 defines these three to match ::scroll-marker, so they are
-    // valid there even though they are not user action states.
-    self.is_user_action_state()
-      || matches!(
-        *self,
-        PseudoClass::TargetCurrent | PseudoClass::TargetBefore | PseudoClass::TargetAfter
-      )
   }
 
   fn is_valid_before_webkit_scrollbar(&self) -> bool {
@@ -1473,8 +1457,27 @@ impl<'i> parcel_selectors::parser::PseudoElement<'i> for PseudoElement<'i> {
     )
   }
 
-  fn is_scroll_marker(&self) -> bool {
-    matches!(*self, PseudoElement::ScrollMarker)
+  fn is_valid_pseudo_class_after(&self, pseudo_class: &PseudoClass) -> bool {
+    match self {
+      // css-overflow-5 defines :target-current, :target-before and
+      // :target-after to match scroll markers.
+      // https://drafts.csswg.org/css-overflow-5/#selectordef-target-current
+      PseudoElement::ScrollMarker => {
+        pseudo_class.is_user_action_state()
+          || matches!(
+            *pseudo_class,
+            PseudoClass::TargetCurrent | PseudoClass::TargetBefore | PseudoClass::TargetAfter
+          )
+      }
+      // css-overflow-5 lets :disabled apply to scroll buttons, and Chrome also
+      // accepts :enabled there.
+      // https://drafts.csswg.org/css-overflow-5/#scroll-buttons
+      PseudoElement::ScrollButton { .. } => {
+        pseudo_class.is_user_action_state()
+          || matches!(*pseudo_class, PseudoClass::Disabled | PseudoClass::Enabled)
+      }
+      _ => pseudo_class.is_user_action_state(),
+    }
   }
 
   fn is_unknown(&self) -> bool {

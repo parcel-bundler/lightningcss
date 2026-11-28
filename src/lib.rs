@@ -7471,9 +7471,45 @@ mod tests {
       "li::scroll-marker:target-current{color:green}",
       scroll_navigation_controls_options.clone(),
     );
+    minify_test_with_options(
+      "li::scroll-marker:not(:target-current) { color: gray }",
+      "li::scroll-marker:not(:target-current){color:gray}",
+      scroll_navigation_controls_options.clone(),
+    );
+    minify_test_with_options(
+      "li::scroll-marker:is(:target-before, :target-after) { color: gray }",
+      "li::scroll-marker:is(:target-before,:target-after){color:gray}",
+      scroll_navigation_controls_options.clone(),
+    );
     // ...which stays limited to scroll markers.
     error_test_with_options(
       "a::before:target-current { color: green }",
+      ParserError::SelectorError(SelectorError::InvalidPseudoClassAfterPseudoElement),
+      scroll_navigation_controls_options.clone(),
+    );
+    error_test_with_options(
+      ".carousel::scroll-button(*):target-current { color: green }",
+      ParserError::SelectorError(SelectorError::InvalidPseudoClassAfterPseudoElement),
+      scroll_navigation_controls_options.clone(),
+    );
+    // A scroll button is styled by whether it can scroll any further.
+    minify_test_with_options(
+      ".carousel::scroll-button(*):disabled { opacity: .5 }",
+      ".carousel::scroll-button(*):disabled{opacity:.5}",
+      scroll_navigation_controls_options.clone(),
+    );
+    minify_test_with_options(
+      ".carousel::scroll-button(*):enabled { opacity: 1 }",
+      ".carousel::scroll-button(*):enabled{opacity:1}",
+      scroll_navigation_controls_options.clone(),
+    );
+    minify_test_with_options(
+      ".carousel::scroll-button(left):not(:disabled) { opacity: 1 }",
+      ".carousel::scroll-button(left):not(:disabled){opacity:1}",
+      scroll_navigation_controls_options.clone(),
+    );
+    error_test_with_options(
+      "li::scroll-marker:disabled { opacity: .5 }",
       ParserError::SelectorError(SelectorError::InvalidPseudoClassAfterPseudoElement),
       scroll_navigation_controls_options.clone(),
     );
@@ -28054,7 +28090,7 @@ mod tests {
       },
       IndexMap::new(),
       Default::default(),
-      false
+      false,
     );
 
     css_modules_test(
@@ -28083,7 +28119,7 @@ mod tests {
       },
       IndexMap::new(),
       Default::default(),
-      false
+      false,
     );
 
     css_modules_test(
