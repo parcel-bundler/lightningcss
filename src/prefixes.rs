@@ -685,7 +685,7 @@ impl Feature {
           }
         }
         if let Some(version) = browsers.safari {
-          if version >= 196864 {
+          if version >= 196864 && version <= 1769984 {
             prefixes |= VendorPrefix::WebKit;
           }
         }
