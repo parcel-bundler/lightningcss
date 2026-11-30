@@ -913,10 +913,27 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
             continue;
           }
 
-          // Emit @supports fallbacks (e.g. for colors in custom properties) right after the
-          // nested declarations, the same way they are emitted after a style rule.
-          let supports = context.handler_context.take_nested_supports_rules(&nested.loc);
+          // Emit everything the property handler context collected for these declarations
+          // (logical-property rules, `prefers-color-scheme` rules for `light-dark()`, and
+          // `@supports` fallbacks) right after them, the same way style rules do. The extra
+          // rules use the `&` selector so they apply to the parent rule.
+          let nesting = StyleRule {
+            selectors: SelectorList::new(smallvec![Selector::from(Component::Nesting)]),
+            vendor_prefix: VendorPrefix::None,
+            declarations: DeclarationBlock::default(),
+            rules: CssRuleList(vec![]),
+            loc: nested.loc.clone(),
+          };
+          let supports = context.handler_context.get_supports_rules(&nesting);
+          let logical = context.handler_context.get_additional_rules(&nesting);
+          context.handler_context.reset();
+
           rules.push(rule);
+          if !logical.is_empty() {
+            let mut logical = CssRuleList(logical);
+            logical.minify(context, parent_is_unused)?;
+            rules.extend(logical.0)
+          }
           rules.extend(supports);
           continue;
         }

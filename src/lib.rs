@@ -26355,6 +26355,41 @@ mod tests {
   }
 
   #[test]
+  fn test_nested_declarations_handler_context_rules() {
+    // Declarations after a nested rule must get every fallback rule the property
+    // handler context collects, the same as a style rule: logical properties,
+    // `prefers-color-scheme` rules for `light-dark()`, and `@supports` fallbacks.
+    let chrome_60 = Some(Browsers {
+      chrome: Some(60 << 16),
+      ..Browsers::default()
+    });
+    minify_test_with_options_and_browsers(
+      ".a { .b { color: green } margin-inline-start: 4px; }",
+      ".a .b{color:green}.a:not(:-webkit-any(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi))){margin-left:4px}.a:not(:is(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi))){margin-left:4px}.a:-webkit-any(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi)){margin-right:4px}.a:is(:lang(ae),:lang(ar),:lang(arc),:lang(bcc),:lang(bqi),:lang(ckb),:lang(dv),:lang(fa),:lang(glk),:lang(he),:lang(ku),:lang(mzn),:lang(nqo),:lang(pnb),:lang(ps),:lang(sd),:lang(ug),:lang(ur),:lang(yi)){margin-right:4px}",
+      ParserOptions::default(),
+      chrome_60,
+    );
+    minify_test_with_options_and_browsers(
+      ".a { .b { color: green } color-scheme: light dark; color: light-dark(red, blue); }",
+      ".a .b{color:green}.a{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light dark;color:var(--lightningcss-light,red)var(--lightningcss-dark,#00f)}@media (prefers-color-scheme:dark){.a{--lightningcss-light: ;--lightningcss-dark:initial}}",
+      ParserOptions::default(),
+      chrome_60,
+    );
+    minify_test_with_options_and_browsers(
+      ".a { .b { color: green } color: lab(95% 4 18); }",
+      ".a .b{color:green}.a{color:#ffedce;color:lab(95% 4 18)}",
+      ParserOptions::default(),
+      chrome_60,
+    );
+    minify_test_with_options_and_browsers(
+      ".foo { .bar { color: red } --after: lab(95% 4 18); }",
+      ".foo .bar{color:red}.foo{--after:#ffedce}@supports (color:lab(0% 0 0)){.foo{--after:lab(95% 4 18)}}",
+      ParserOptions::default(),
+      chrome_60,
+    );
+  }
+
+  #[test]
   fn test_nested_declarations_supports_fallbacks() {
     nesting_test(
       r#"
