@@ -1352,6 +1352,27 @@ mod tests {
       },
     );
 
+    // Android WebView has shared Chrome's version numbers since 37. caniuse lists
+    // only the current WebView version, which used to make every feature added
+    // after Android 4.4 look unsupported in older WebViews (#568).
+    prefix_test(
+      r#"
+      .foo {
+        font-family: Helvetica, system-ui, sans-serif;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        font-family: Helvetica, system-ui, sans-serif;
+      }
+    "#
+      },
+      Browsers {
+        android: Some(131 << 16),
+        ..Browsers::default()
+      },
+    );
+
     prefix_test(
       r#"
       .foo {
@@ -5746,6 +5767,73 @@ mod tests {
       },
     );
 
+    // justify-self: auto is not equivalent to a self-position align-self, so the
+    // shorthand must keep both values. https://github.com/parcel-bundler/lightningcss/issues/1182
+    test(
+      r#"
+      .foo {
+        align-self: self-start;
+        justify-self: auto;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-self: self-start auto;
+      }
+    "#
+      },
+    );
+    minify_test(
+      ".column-4 > * { align-self: self-start; justify-self: auto; }",
+      ".column-4>*{place-self:self-start auto}",
+    );
+
+    test(
+      r#"
+      .foo {
+        align-self: auto;
+        justify-self: auto;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-self: auto;
+      }
+    "#
+      },
+    );
+
+    // Likewise, justify-self: stretch only collapses when align-self is stretch.
+    test(
+      r#"
+      .foo {
+        align-self: normal;
+        justify-self: stretch;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-self: normal stretch;
+      }
+    "#
+      },
+    );
+
+    test(
+      r#"
+      .foo {
+        align-self: stretch;
+        justify-self: stretch;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-self: stretch;
+      }
+    "#
+      },
+    );
+
     test(
       r#"
       .foo {
@@ -5756,6 +5844,38 @@ mod tests {
       indoc! {r#"
       .foo {
         place-items: center;
+      }
+    "#
+      },
+    );
+
+    // place-items has the same rule: justify-items: stretch only collapses when
+    // align-items is stretch.
+    test(
+      r#"
+      .foo {
+        align-items: normal;
+        justify-items: stretch;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-items: normal stretch;
+      }
+    "#
+      },
+    );
+
+    test(
+      r#"
+      .foo {
+        align-items: stretch;
+        justify-items: stretch;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        place-items: stretch;
       }
     "#
       },
@@ -6825,6 +6945,27 @@ mod tests {
       "@font-face{font-family:\"revert-layer\"}",
     );
 
+    minify_test(
+      ".foo{font-family:named-font,named-font}",
+      ".foo{font-family:named-font}",
+    );
+    minify_test(
+      ".foo{font-family:monospace,monospace}",
+      ".foo{font-family:monospace,monospace}",
+    );
+    minify_test(
+      ".foo{font-family:monospace,monospace;font-size:16px}",
+      ".foo{font-family:monospace,monospace;font-size:16px}",
+    );
+    minify_test(
+      ".foo{font-family:monospace, monospace, monospace}",
+      ".foo{font-family:monospace,monospace}",
+    );
+    minify_test(
+      ".foo{font:1em monospace, monospace}",
+      ".foo{font:1em monospace,monospace}",
+    );
+
     prefix_test(
       r#"
       .foo {
@@ -7126,6 +7267,47 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    minify_test(
+      ".foo { font: 10px serif; font-variant-numeric: oldstyle-nums; }",
+      ".foo{font:10px serif;font-variant-numeric:oldstyle-nums}",
+    );
+    minify_test(
+      ".foo { font-variant-numeric: oldstyle-nums; font: 10px serif; }",
+      ".foo{font-variant-numeric:oldstyle-nums;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-variant-numeric: oldstyle-nums; font-variant-alternates: stylistic(my-style); }",
+      ".foo{font:10px serif;font-variant-numeric:oldstyle-nums;font-variant-alternates:stylistic(my-style)}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-variant: small-caps; }",
+      ".foo{font:10px serif;font-variant:small-caps}",
+    );
+    minify_test(
+      ".foo { font-kerning: none; font: 10px serif; }",
+      ".foo{font-kerning:none;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-kerning: none; }",
+      ".foo{font:10px serif;font-kerning:none}",
+    );
+    minify_test(
+      ".foo { font-optical-sizing: none; font: 10px serif; }",
+      ".foo{font-optical-sizing:none;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-optical-sizing: none; }",
+      ".foo{font:10px serif;font-optical-sizing:none}",
+    );
+    minify_test(
+      ".foo { font-synthesis-style: oblique-only; font: 10px serif; }",
+      ".foo{font-synthesis-style:oblique-only;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-synthesis-style: oblique-only; }",
+      ".foo{font:10px serif;font-synthesis-style:oblique-only}",
+    );
   }
 
   #[test]
@@ -7298,6 +7480,19 @@ mod tests {
     minify_test(".x:has(.bar, #foo) {color:red}", ".x:has(.bar,#foo){color:red}");
     minify_test(".x:has(span + span) {color:red}", ".x:has(span+span){color:red}");
     minify_test("a:has(:visited) {color:red}", "a:has(:visited){color:red}");
+    error_test(
+      "a:has(::before) {color:red}",
+      ParserError::SelectorError(SelectorError::InvalidState),
+    );
+    error_test(
+      "video:not(:has(::backdrop)) {color:red}",
+      ParserError::SelectorError(SelectorError::InvalidState),
+    );
+    error_test("foo:has() {color:red}", ParserError::EndOfInput);
+    error_test(
+      "foo:has(slot=\"selection\") {color:red}",
+      ParserError::UnexpectedToken(Token::Delim('=')),
+    );
     for element in [
       "-webkit-scrollbar",
       "-webkit-scrollbar-button",
@@ -8925,6 +9120,26 @@ mod tests {
   }
 
   #[test]
+  fn test_calc_nested_var_parse_time() {
+    // Each nesting level used to be parsed twice when a var() made the math
+    // function fail to parse, so parsing time doubled with every level.
+    let depth = 40;
+    let mut value = "var(--x)".to_string();
+    for _ in 0..depth {
+      value = format!("calc({} - 1px)", value);
+    }
+    // The value can't be simplified, so it is output unchanged.
+    minify_test(
+      &format!(".foo {{ width: {} }}", value),
+      &format!(".foo{{width:{}}}", value),
+    );
+    minify_test(
+      ".foo { width: max(calc(min(var(--x), 1px) * 2), 1px) }",
+      ".foo{width:max(calc(min(var(--x), 1px) * 2), 1px)}",
+    );
+  }
+
+  #[test]
   fn test_trig() {
     minify_test(".foo { width: calc(2px * pi); }", ".foo{width:6.28319px}");
     minify_test(".foo { width: calc(2px / pi); }", ".foo{width:.63662px}");
@@ -10099,6 +10314,47 @@ mod tests {
       "@media (min-scan: interlace) { .foo { color: chartreuse }}",
       ParserError::InvalidMediaQuery,
     );
+    // min-/max- prefixed features are invalid in a boolean context.
+    // https://drafts.csswg.org/mediaqueries/#mq-min-max
+    error_test(
+      "@media (min-width) { .foo { color: chartreuse }}",
+      ParserError::InvalidMediaQuery,
+    );
+    error_test(
+      "@media (max-height) { .foo { color: chartreuse }}",
+      ParserError::InvalidMediaQuery,
+    );
+    error_test(
+      "@media (-webkit-min-device-pixel-ratio) { .foo { color: chartreuse }}",
+      ParserError::InvalidMediaQuery,
+    );
+    // With error recovery, the query is kept as written and reported once.
+    for (source, expected) in [
+      (
+        "@media (min-width) { .foo { color: chartreuse }}",
+        "@media (min-width){.foo{color:#7fff00}}",
+      ),
+      (
+        "@media (min-width), print { .foo { color: chartreuse }}",
+        "@media (min-width),print{.foo{color:#7fff00}}",
+      ),
+      (
+        "@media (MIN-WIDTH) { .foo { color: chartreuse }}",
+        "@media (MIN-WIDTH){.foo{color:#7fff00}}",
+      ),
+    ] {
+      let warnings = Some(Arc::new(RwLock::new(Vec::new())));
+      minify_test_with_options(
+        source,
+        expected,
+        ParserOptions {
+          error_recovery: true,
+          warnings: warnings.clone(),
+          ..ParserOptions::default()
+        },
+      );
+      assert_eq!(warnings.unwrap().read().unwrap().len(), 1, "{source}");
+    }
     error_test(
       "@media (1px <= width <= bar) { .foo { color: chartreuse }}",
       ParserError::InvalidMediaQuery,
@@ -11085,6 +11341,52 @@ mod tests {
       },
     );
 
+    minify_test(
+      ".foo:-ms-input-placeholder {color: red}",
+      ".foo:-ms-input-placeholder{color:red}",
+    );
+    minify_test(".foo:-moz-placeholder {color: red}", ".foo:-moz-placeholder{color:red}");
+    // Autoprefixer's legacy pair must not be merged into one selector list: a browser that
+    // doesn't know one of the pseudo-classes would drop the whole rule.
+    minify_test(
+      ".a:-moz-placeholder{color:red}.a:-ms-input-placeholder{color:red}",
+      ".a:-moz-placeholder{color:red}.a:-ms-input-placeholder{color:red}",
+    );
+
+    prefix_test(
+      r#"
+      .foo:-ms-input-placeholder, .bar:-ms-input-placeholder {
+        color: red;
+      }
+    "#,
+      indoc! {r#"
+      :is(.foo:-ms-input-placeholder, .bar:-ms-input-placeholder) {
+        color: red;
+      }
+    "#},
+      Browsers {
+        chrome: Some(111 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      r#"
+      .foo:-moz-placeholder, .bar:-moz-placeholder {
+        color: red;
+      }
+    "#,
+      indoc! {r#"
+      :is(.foo:-moz-placeholder, .bar:-moz-placeholder) {
+        color: red;
+      }
+    "#},
+      Browsers {
+        chrome: Some(111 << 16),
+        ..Browsers::default()
+      },
+    );
+
     prefix_test(
       r#"
       .foo::file-selector-button {
@@ -11878,6 +12180,32 @@ mod tests {
 
   #[test]
   fn test_transitions() {
+    minify_test(
+      ".foo { transition: opacity 1s allow-discrete }",
+      ".foo{transition:opacity 1s allow-discrete}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s allow-discrete, display 1s }",
+      ".foo{transition:opacity 1s allow-discrete,display 1s}",
+    );
+    minify_test(".foo { transition: opacity 1s normal }", ".foo{transition:opacity 1s}");
+    minify_test(
+      ".foo { transition-behavior: allow-discrete }",
+      ".foo{transition-behavior:allow-discrete}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-behavior: allow-discrete }",
+      ".foo{transition:opacity 1s allow-discrete}",
+    );
+    // The shorthand resets transition-behavior.
+    minify_test(
+      ".foo { transition-behavior: allow-discrete; transition: opacity 1s }",
+      ".foo{transition:opacity 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-behavior: var(--behavior) }",
+      ".foo{transition:opacity 1s;transition-behavior:var(--behavior)}",
+    );
     property_range_test(&["transition-delay"], &[("-1s", Some("-1s"))]);
     property_range_test(
       &["transition"],
@@ -12660,10 +12988,114 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        transition: opacity 1s allow-discrete;
+      }
+    "#},
+      Browsers {
+        chrome: Some(117 << 16),
+        firefox: Some(129 << 16),
+        safari: Some((17 << 16) | (4 << 8)),
+        ..Browsers::default()
+      },
+    );
+    // Older browsers drop a `transition` that contains `allow-discrete`.
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#},
+      Browsers {
+        chrome: Some(116 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        -webkit-transition: opacity 1s;
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#},
+      Browsers {
+        safari: Some(6 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .foo {
+        transition: margin-inline-start 1s allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo:not(:-webkit-any(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi))) {
+        transition: margin-left 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:not(:is(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi))) {
+        transition: margin-left 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:-webkit-any(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi)) {
+        transition: margin-right 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:is(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi)) {
+        transition: margin-right 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#
+      },
+      Browsers {
+        safari: Some(8 << 16),
+        ..Browsers::default()
+      },
+    );
   }
 
   #[test]
   fn test_animation() {
+    minify_test(".foo { animation-composition: add }", ".foo{animation-composition:add}");
+    minify_test(
+      ".foo { animation: fade 1s; animation-composition: add }",
+      ".foo{animation:1s fade;animation-composition:add}",
+    );
+    // Chrome doesn't reset animation-composition from the shorthand, so it stays before it.
+    minify_test(
+      ".foo { animation-composition: add; animation: fade 1s }",
+      ".foo{animation-composition:add;animation:1s fade}",
+    );
+    minify_test(
+      ".foo { animation: fade 1s; animation-composition: add; animation: spin 2s }",
+      ".foo{animation:1s fade;animation-composition:add;animation:2s spin}",
+    );
     property_range_test(&["animation-delay"], &[("-1s", Some("-1s"))]);
     property_range_test(
       &["animation"],
@@ -12850,43 +13282,49 @@ mod tests {
       ".foo { animation: foo 0s 3s infinite }",
       ".foo{animation:0s 3s infinite foo}",
     );
-    minify_test(".foo { animation: foo 3s --test }", ".foo{animation:3s foo --test}");
-    minify_test(".foo { animation: foo 3s scroll() }", ".foo{animation:3s foo scroll()}");
+    minify_test(
+      ".foo { animation: foo 3s --test }",
+      ".foo{animation:3s foo;animation-timeline:--test}",
+    );
+    minify_test(
+      ".foo { animation: foo 3s scroll() }",
+      ".foo{animation:3s foo;animation-timeline:scroll()}",
+    );
     minify_test(
       ".foo { animation: foo 3s scroll(block) }",
-      ".foo{animation:3s foo scroll()}",
+      ".foo{animation:3s foo;animation-timeline:scroll()}",
     );
     minify_test(
       ".foo { animation: foo 3s scroll(root inline) }",
-      ".foo{animation:3s foo scroll(root inline)}",
+      ".foo{animation:3s foo;animation-timeline:scroll(root inline)}",
     );
     minify_test(
       ".foo { animation: foo 3s scroll(inline root) }",
-      ".foo{animation:3s foo scroll(root inline)}",
+      ".foo{animation:3s foo;animation-timeline:scroll(root inline)}",
     );
     minify_test(
       ".foo { animation: foo 3s scroll(inline nearest) }",
-      ".foo{animation:3s foo scroll(inline)}",
+      ".foo{animation:3s foo;animation-timeline:scroll(inline)}",
     );
     minify_test(
       ".foo { animation: foo 3s view(block) }",
-      ".foo{animation:3s foo view()}",
+      ".foo{animation:3s foo;animation-timeline:view()}",
     );
     minify_test(
       ".foo { animation: foo 3s view(inline) }",
-      ".foo{animation:3s foo view(inline)}",
+      ".foo{animation:3s foo;animation-timeline:view(inline)}",
     );
     minify_test(
       ".foo { animation: foo 3s view(inline 10px 10px) }",
-      ".foo{animation:3s foo view(inline 10px)}",
+      ".foo{animation:3s foo;animation-timeline:view(inline 10px)}",
     );
     minify_test(
       ".foo { animation: foo 3s view(inline 10px 12px) }",
-      ".foo{animation:3s foo view(inline 10px 12px)}",
+      ".foo{animation:3s foo;animation-timeline:view(inline 10px 12px)}",
     );
     minify_test(
       ".foo { animation: foo 3s view(inline auto auto) }",
-      ".foo{animation:3s foo view(inline)}",
+      ".foo{animation:3s foo;animation-timeline:view(inline)}",
     );
     minify_test(".foo { animation: foo 3s auto }", ".foo{animation:3s foo}");
     minify_test(".foo { animation-composition: add }", ".foo{animation-composition:add}");
@@ -13001,7 +13439,8 @@ mod tests {
     "#,
       indoc! {r#"
       .foo {
-        animation: 90ms ease-in-out .1s 2 alternate forwards foo scroll();
+        animation: 90ms ease-in-out .1s 2 alternate forwards foo;
+        animation-timeline: scroll();
       }
     "#},
     );
@@ -13166,13 +13605,48 @@ mod tests {
     "#,
       indoc! {r#"
       .foo {
-        animation: .2s ease-in-out bar scroll();
+        animation: .2s ease-in-out bar;
+        animation-timeline: scroll();
       }
     "#},
       Browsers {
         chrome: Some(120 << 16),
         ..Browsers::default()
       },
+    );
+    prefix_test(
+      r#"
+      .foo {
+        animation: parallax 1ms linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        animation: 1ms linear both parallax;
+        animation-timeline: view();
+        animation-range: exit;
+      }
+    "#},
+      Browsers {
+        chrome: Some(115 << 16),
+        ..Browsers::default()
+      },
+    );
+    test(
+      r#"
+      .foo {
+        animation: parallax 1ms linear both;
+        animation-timeline: view();
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        animation: 1ms linear both parallax;
+        animation-timeline: view();
+      }
+    "#},
     );
     prefix_test(
       r#"
@@ -13951,6 +14425,70 @@ mod tests {
         transform: translateX(20px);
       }
       "#},
+    );
+  }
+
+  #[test]
+  fn test_zero_translate3d() {
+    minify_test(
+      indoc! {"
+        .foo {
+          transform: translate3d(0, 0, 0);
+        }
+      "},
+      ".foo{transform:translate(0)}",
+    );
+    minify_test(
+      indoc! {"
+        .foo {
+          transform: translate3d(0px, -0%, 0em);
+        }
+      "},
+      ".foo{transform:translate(0)}",
+    );
+    minify_test(
+      indoc! {"
+        .foo {
+          transform: translate3d(0%, 0px, -0px);
+        }
+      "},
+      ".foo{transform:translate(0%)}",
+    );
+    minify_test(
+      indoc! {"
+        .foo {
+          transform: translate3d(calc(1px - 1px), 0, 0) rotate(30deg);
+        }
+      "},
+      ".foo{transform:translate(0)rotate(30deg)}",
+    );
+    minify_test(
+      indoc! {"
+        .foo {
+          -webkit-transform: translate3d(0, 0, 0);
+        }
+      "},
+      ".foo{-webkit-transform:translate(0)}",
+    );
+    minify_test(
+      indoc! {"
+        .foo {
+          transform: translate3d(0, 0, var(--z));
+        }
+      "},
+      ".foo{transform:translate3d(0, 0, var(--z))}",
+    );
+    test(
+      indoc! {"
+        .foo {
+          transform: translate3d(0, 0, 0);
+        }
+      "},
+      indoc! {"
+        .foo {
+          transform: translate3d(0, 0, 0);
+        }
+      "},
     );
   }
 
@@ -15019,6 +15557,76 @@ mod tests {
       },
     );
 
+    prefix_test(
+      ".foo { background-image: linear-gradient(oklch(0% 0 0), oklch(100% 0 0)), linear-gradient(currentcolor, currentcolor); }",
+      indoc! { r#"
+        .foo {
+          background-image: linear-gradient(#000, #fff), linear-gradient(currentColor, currentColor);
+          background-image: linear-gradient(lab(0% 0 0), lab(100% 0 0)), linear-gradient(currentColor, currentColor);
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      ".foo { background-image: linear-gradient(oklch(0% 0 0), light-dark(currentcolor, red)); }",
+      indoc! { r#"
+        .foo {
+          background-image: linear-gradient(#000, var(--lightningcss-light, currentColor) var(--lightningcss-dark, red));
+          background-image: linear-gradient(lab(0% 0 0), var(--lightningcss-light, currentColor) var(--lightningcss-dark, red));
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      ".foo { color: light-dark(currentcolor, oklch(0% 0 0)); }",
+      indoc! { r#"
+        .foo {
+          color: var(--lightningcss-light, currentColor) var(--lightningcss-dark, #000);
+          color: var(--lightningcss-light, currentColor) var(--lightningcss-dark, lab(0% 0 0));
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      ".foo { text-shadow: 1px 1px oklch(0% 0 0), 1px 1px currentcolor; }",
+      indoc! { r#"
+        .foo {
+          text-shadow: 1px 1px #000, 1px 1px;
+          text-shadow: 1px 1px lab(0% 0 0), 1px 1px;
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      ".foo { box-shadow: 1px 1px light-dark(currentcolor, oklch(0% 0 0)); }",
+      indoc! { r#"
+        .foo {
+          box-shadow: 1px 1px var(--lightningcss-light, currentColor) var(--lightningcss-dark, #000);
+          box-shadow: 1px 1px var(--lightningcss-light, currentColor) var(--lightningcss-dark, lab(0% 0 0));
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+
     // Test cases from https://github.com/postcss/autoprefixer/blob/541295c0e6dd348db2d3f52772b59cd403c59d29/test/cases/gradient.css
     prefix_test(
       r#"
@@ -15886,6 +16494,41 @@ mod tests {
 
   #[test]
   fn test_supports_rule() {
+    // A vendor-prefixed feature query must keep its prefix when it is an OPERAND
+    // of `and` / `or`, not only when it stands alone. The merge pass bound the
+    // unprefixed id over `property_id` and then stored THAT, so a condition
+    // matching nothing already seen was pushed stripped: `-webkit-box-orient`
+    // became `box-orient`, which no browser implements, silently disabling the
+    // whole block. Regression test for #710.
+    //
+    // These carry no `Browsers` targets on purpose. Every existing assertion for
+    // this merge sets them, and the prefixing pass then re-adds what was lost,
+    // which is why the bug survived the tests that shipped with the feature.
+    minify_test(
+      "@supports (display: flex) and (-webkit-box-orient: vertical) { .a { color: red } }",
+      "@supports (display:flex) and ((-webkit-box-orient:vertical)){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (display: flex) or (-moz-appearance: none) { .a { color: red } }",
+      "@supports (display:flex) or ((-moz-appearance:none)){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (display: -webkit-box) and (-webkit-box-orient: vertical) and (-webkit-line-clamp: 3) { .a { color: red } }",
+      "@supports (display:-webkit-box) and ((-webkit-box-orient:vertical)) and (-webkit-line-clamp:3){.a{color:red}}",
+    );
+    // Prefixed declarations only merge inside `or`. Inside `and` the merge would print an `or`.
+    minify_test(
+      "@supports (-webkit-appearance: none) and (-moz-appearance: none) { .a { color: red } }",
+      "@supports ((-webkit-appearance:none)) and ((-moz-appearance:none)){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (backdrop-filter: blur(1px)) and (-webkit-backdrop-filter: blur(1px)) { .a { color: red } }",
+      "@supports (backdrop-filter:blur(1px)) and ((-webkit-backdrop-filter:blur(1px))){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (not selector(::-webkit-scrollbar)) or (-moz-appearance: none) { .a { color: red } }",
+      "@supports (not selector(::-webkit-scrollbar)) or ((-moz-appearance:none)){.a{color:red}}",
+    );
     test(
       r#"
       @supports (foo: bar) {
@@ -18113,6 +18756,34 @@ mod tests {
       },
     );
 
+    minify_test(
+      ".foo { position: static; position: var(--x, static) }",
+      ".foo{position:static;position:var(--x,static)}",
+    );
+    minify_test(
+      ".foo { position: var(--x, static); position: static }",
+      ".foo{position:var(--x,static);position:static}",
+    );
+    prefix_test(
+      r#"
+      .foo {
+        position: sticky;
+        position: var(--x, sticky);
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        position: -webkit-sticky;
+        position: sticky;
+        position: var(--x, sticky);
+      }
+    "#},
+      Browsers {
+        safari: Some(8 << 16),
+        ..Browsers::default()
+      },
+    );
+
     test(
       r#"
       .foo {
@@ -18510,6 +19181,10 @@ mod tests {
     minify_test(".foo { caret-color: auto }", ".foo{caret-color:auto}");
     minify_test(".foo { caret-color: yellow }", ".foo{caret-color:#ff0}");
     minify_test(".foo { caret-shape: block }", ".foo{caret-shape:block}");
+    minify_test(".foo { caret-animation: manual }", ".foo{caret-animation:manual}");
+    minify_test(".foo { caret: red manual }", ".foo{caret:red manual}");
+    minify_test(".foo { caret: manual block red }", ".foo{caret:red manual block}");
+    minify_test(".foo { caret: auto manual }", ".foo{caret:manual}");
     minify_test(".foo { caret: yellow block }", ".foo{caret:#ff0 block}");
     minify_test(".foo { caret: block yellow }", ".foo{caret:#ff0 block}");
     minify_test(".foo { caret: block }", ".foo{caret:block}");
@@ -18518,6 +19193,28 @@ mod tests {
     minify_test(".foo { caret: auto }", ".foo{caret:auto}");
     minify_test(".foo { caret: yellow auto }", ".foo{caret:#ff0}");
     minify_test(".foo { caret: auto block }", ".foo{caret:block}");
+    // `caret` sets `caret-color`, `caret-animation` and `caret-shape`, so interleaved declarations
+    // keep their order.
+    minify_test(
+      ".foo { caret-color: red; caret: auto; caret-color: blue }",
+      ".foo{caret-color:red;caret:auto;caret-color:#00f}",
+    );
+    minify_test(
+      ".foo { caret: red; caret-color: blue; caret: green }",
+      ".foo{caret:red;caret-color:#00f;caret:green}",
+    );
+    minify_test(
+      ".foo { caret: red; caret-shape: bar; caret: green }",
+      ".foo{caret:red;caret-shape:bar;caret:green}",
+    );
+    minify_test(
+      ".foo { caret-color: red; caret: var(--c); caret-color: blue }",
+      ".foo{caret-color:red;caret:var(--c);caret-color:#00f}",
+    );
+    minify_test(
+      ".foo { caret: red; caret-animation: manual; caret: green }",
+      ".foo{caret:red;caret-animation:manual;caret:green}",
+    );
     minify_test(".foo { user-select: none }", ".foo{user-select:none}");
     minify_test(".foo { -webkit-user-select: none }", ".foo{-webkit-user-select:none}");
     minify_test(".foo { accent-color: auto }", ".foo{accent-color:auto}");
@@ -25601,6 +26298,21 @@ mod tests {
   }
 
   #[test]
+  fn test_bom() {
+    // A leading BOM is removed while decoding the input byte stream, so it is
+    // not part of the first token: https://drafts.csswg.org/css-syntax/#input-byte-stream
+    minify_test("\u{feff}html { color: red }", "html{color:red}");
+    minify_test(
+      "\u{feff}/*! license */ html { color: red }",
+      "/*! license */\nhtml{color:red}",
+    );
+    minify_test("\u{feff}@charset \"UTF-8\"; html { color: red }", "html{color:red}");
+    minify_test("\u{feff}@import \"foo.css\";", "@import \"foo.css\";");
+    // Only a leading BOM is stripped, elsewhere it is an ordinary character.
+    minify_test("html { content: \"\u{feff}\" }", "html{content:\"\u{feff}\"}");
+  }
+
+  #[test]
   fn test_style_attr() {
     attr_test("color: yellow; flex: 1 1 auto", "color: #ff0; flex: auto", false, None);
     attr_test("color: yellow; flex: 1 1 auto", "color:#ff0;flex:auto", true, None);
@@ -27330,6 +28042,64 @@ mod tests {
       IndexMap::new(),
       Default::default(),
       false,
+    );
+
+    css_modules_test(
+      r#"
+      .a {
+        composes: default;
+        color: red;
+      }
+
+      .default {
+        color: blue;
+      }
+      "#,
+      indoc! {r#"
+        .EgL3uq_a {
+          color: red;
+        }
+
+        .EgL3uq_default {
+          color: #00f;
+        }
+      "#},
+      map! {
+        "a" => "EgL3uq_a" "EgL3uq_default",
+        "default" => "EgL3uq_default"
+      },
+      IndexMap::new(),
+      Default::default(),
+      false
+    );
+
+    css_modules_test(
+      r#"
+      .a {
+        composes: inherit;
+        color: red;
+      }
+
+      .inherit {
+        color: blue;
+      }
+      "#,
+      indoc! {r#"
+        .EgL3uq_a {
+          color: red;
+        }
+
+        .EgL3uq_inherit {
+          color: #00f;
+        }
+      "#},
+      map! {
+        "a" => "EgL3uq_a" "EgL3uq_inherit",
+        "inherit" => "EgL3uq_inherit"
+      },
+      IndexMap::new(),
+      Default::default(),
+      false
     );
 
     css_modules_test(
@@ -29644,6 +30414,24 @@ mod tests {
         ..Browsers::default()
       },
     );
+    minify_test(
+      r#"
+        .foo {
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+        }
+      "#,
+      ".foo{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}",
+    );
+    minify_test(
+      r#"
+        .foo {
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(20px);
+        }
+      "#,
+      ".foo{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(20px)}",
+    );
     prefix_test(
       r#"
       .foo {
@@ -29673,6 +30461,36 @@ mod tests {
       "#},
       Browsers {
         chrome: Some(20 << 16),
+        ..Browsers::default()
+      },
+    );
+    minify_test(
+      ".foo { backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur) }",
+      ".foo{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}",
+    );
+    minify_test(
+      ".foo { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur) }",
+      ".foo{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}",
+    );
+    minify_test(
+      ".foo { filter: var(--filter); -webkit-filter: blur(5px) }",
+      ".foo{filter:var(--filter);-webkit-filter:blur(5px)}",
+    );
+    minify_test(
+      ".foo { backdrop-filter: blur(5px); -webkit-backdrop-filter: var(--first); -webkit-backdrop-filter: var(--blur) }",
+      ".foo{backdrop-filter:blur(5px);-webkit-backdrop-filter:var(--blur)}",
+    );
+    prefix_test(
+      ".foo { backdrop-filter: var(--standard); -webkit-backdrop-filter: var(--webkit) }",
+      indoc! { r#"
+        .foo {
+          backdrop-filter: var(--standard);
+          -webkit-backdrop-filter: var(--webkit);
+        }
+      "#},
+      Browsers {
+        safari: Some(15 << 16),
+        chrome: Some(120 << 16),
         ..Browsers::default()
       },
     );
@@ -29735,6 +30553,47 @@ mod tests {
       "#},
       Browsers {
         chrome: Some(4 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    // A later filter whose color the targets lack keeps the earlier one as its fallback,
+    // as `color` and `text-shadow` do.
+    for property in ["filter", "backdrop-filter"] {
+      prefix_test(
+        &format!(".foo {{ {property}: blur(1px); {property}: drop-shadow(0 0 2px oklch(25% .05 30)) }}"),
+        &format!(".foo {{\n  {property}: blur(1px);\n  {property}: drop-shadow(0 0 2px oklch(25% .05 30));\n}}\n"),
+        Browsers {
+          chrome: Some(90 << 16),
+          ..Browsers::default()
+        },
+      );
+    }
+
+    // Chrome 90 supports neither `cqw` units nor `oklch()`, so the earlier filter is kept.
+    prefix_test(
+      ".a{filter:blur(1px);filter:blur(1cqw)}",
+      indoc! {r#"
+        .a {
+          filter: blur(1px);
+          filter: blur(1cqw);
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      ".a{filter:grayscale(1);filter:grayscale(1) drop-shadow(0 0 2px oklch(25% .05 30))}",
+      indoc! {r#"
+        .a {
+          filter: grayscale();
+          filter: grayscale() drop-shadow(0 0 2px oklch(25% .05 30));
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
         ..Browsers::default()
       },
     );
@@ -31507,6 +32366,60 @@ mod tests {
   }
 
   #[test]
+  fn test_error_recovery_preserves_declarations() {
+    let cases = [
+      (
+        ".a{color:red;width:1px;@keyframes k{from{opacity:0}}height:2px}",
+        ".a{color:red;width:1px;height:2px}",
+        1,
+      ),
+      (
+        ".a{color:red!important;@font-face{font-family:x}width:1px!important;height:2px}",
+        ".a{height:2px;color:red!important;width:1px!important}",
+        1,
+      ),
+      (".a{@keyframes k{}color:red;width:1px}", ".a{color:red;width:1px}", 1),
+      (".a{color:red;width:1px;@keyframes k{}}", ".a{color:red;width:1px}", 1),
+      (
+        ".a{color:red;@font-face{}width:1px!important;@keyframes k{}height:2px}",
+        ".a{color:red;height:2px;width:1px!important}",
+        2,
+      ),
+      (
+        ".a{color:red;@keyframes k{}width:1px}.b{height:2px}",
+        ".a{color:red;width:1px}.b{height:2px}",
+        1,
+      ),
+      (".a{color:red;*zoom:1;width:1px}", ".a{color:red;width:1px}", 1),
+      (
+        ".a{color:red;@media print{color:red;@font-face{}width:1px}height:2px}",
+        ".a{color:red;@media print{color:red;width:1px}height:2px}",
+        1,
+      ),
+    ];
+
+    for (source, expected, warning_count) in cases {
+      let warnings = Arc::new(RwLock::new(Vec::new()));
+      minify_test_with_options(
+        source,
+        expected,
+        ParserOptions {
+          error_recovery: true,
+          warnings: Some(warnings.clone()),
+          ..ParserOptions::default()
+        },
+      );
+      assert_eq!(warnings.read().unwrap().len(), warning_count, "{source}");
+      assert!(StyleSheet::parse(source, ParserOptions::default()).is_err(), "{source}");
+    }
+
+    minify_test(
+      ".a{color:red;@media print{width:1px}height:2px}",
+      ".a{color:red;@media print{width:1px}height:2px}",
+    );
+  }
+
+  #[test]
   fn test_invalid() {
     error_test(
       ".a{color: hsla(120, 62.32%;}",
@@ -31951,6 +32864,7 @@ mod tests {
 
     error_test("@container (inline-size <= foo) {}", ParserError::InvalidMediaQuery);
     error_test("@container (orientation <= 10px) {}", ParserError::InvalidMediaQuery);
+    error_test("@container (min-width) {}", ParserError::InvalidMediaQuery);
 
     error_test(
       "@container style(style(--foo: bar)) {}",
@@ -32556,6 +33470,78 @@ mod tests {
   }
 
   #[test]
+  fn test_light_dark_custom_property() {
+    minify_test(
+      ".foo { --x: light-dark(var(--light), var(--dark)) }",
+      ".foo{--x:light-dark(var(--light),var(--dark))}",
+    );
+    minify_test(
+      ".foo { --x: light-dark(var(--light)) }",
+      ".foo{--x:light-dark(var(--light))}",
+    );
+    minify_test(
+      ".foo { --x: light-dark(light-dark(var(--a))) }",
+      ".foo{--x:light-dark(light-dark(var(--a)))}",
+    );
+
+    // Each nested light-dark() without a comma must not parse its arguments again.
+    let depth = 40;
+    let source = format!(
+      ".foo {{ --x: {}var(--a){} }}",
+      "light-dark(".repeat(depth),
+      ")".repeat(depth)
+    );
+    let expected = format!(
+      ".foo{{--x:{}var(--a){}}}",
+      "light-dark(".repeat(depth),
+      ")".repeat(depth)
+    );
+    minify_test(&source, &expected);
+
+    let source = format!(".foo{{--x:{};}}", "((((light-dark(".repeat(depth));
+    assert!(StyleSheet::parse(&source, ParserOptions::default()).is_err());
+  }
+
+  #[test]
+  fn test_unresolved_color_alpha_custom_property() {
+    minify_test(
+      ".foo { --x: rgb(0 0 0 / rgb(0 0 0 / var(--a))) }",
+      ".foo{--x:rgb(0 0 0/rgb(0 0 0/var(--a)))}",
+    );
+    minify_test(
+      ".foo { --x: hsl(0 0% 0% / hsl(0 0% 0% / var(--a))) }",
+      ".foo{--x:hsl(0 0% 0%/hsl(0 0% 0%/var(--a)))}",
+    );
+
+    // An error in the alpha token list must not parse the arguments again as a
+    // generic function. Each nesting level would double the parse time.
+    let depth = 40;
+    for prefix in ["rgb(0 0 0 / ", "hsl(0 0% 0% / "] {
+      let source = format!(".foo{{--x:{}var(--a) ]{}}}", prefix.repeat(depth), ")".repeat(depth));
+      assert!(StyleSheet::parse(&source, ParserOptions::default()).is_err());
+    }
+
+    // The alpha token list counts toward the nesting limit. The parser stops at the
+    // limit, but a debug build needs more than the default test stack to reach it.
+    let source = format!(".foo{{--x:{}0{}}}", "rgb(0 0 0 / ".repeat(600), ")".repeat(600));
+    let is_depth_error = std::thread::Builder::new()
+      .stack_size(64 * 1024 * 1024)
+      .spawn(move || {
+        matches!(
+          StyleSheet::parse(&source, ParserOptions::default()),
+          Err(Error {
+            kind: ParserError::MaximumNestingDepth,
+            ..
+          })
+        )
+      })
+      .unwrap()
+      .join()
+      .unwrap();
+    assert!(is_depth_error);
+  }
+
+  #[test]
   fn test_print_color_adjust() {
     prefix_test(
       ".foo { print-color-adjust: exact; }",
@@ -32608,6 +33594,39 @@ mod tests {
     minify_test(
       ".foo { direction: rtl; all: revert-layer; direction: ltr }",
       ".foo{all:revert-layer;direction:ltr}",
+    );
+    minify_test(
+      ".foo { direction: ltr; direction: var(--x, ltr) }",
+      ".foo{direction:ltr;direction:var(--x,ltr)}",
+    );
+    minify_test(
+      ".foo { unicode-bidi: normal; unicode-bidi: var(--x, normal) }",
+      ".foo{unicode-bidi:normal;unicode-bidi:var(--x,normal)}",
+    );
+    minify_test(".foo { direction: var(--x); direction: rtl }", ".foo{direction:rtl}");
+    minify_test(
+      ".foo { direction: rtl; direction: var(--x); direction: ltr }",
+      ".foo{direction:ltr}",
+    );
+    minify_test(
+      ".foo { unicode-bidi: var(--x); unicode-bidi: var(--y); unicode-bidi: isolate }",
+      ".foo{unicode-bidi:isolate}",
+    );
+    minify_test(
+      ".foo { direction: var(--x) !important; direction: rtl }",
+      ".foo{direction:rtl;direction:var(--x)!important}",
+    );
+    minify_test(
+      ".foo { direction: var(--x); all: unset; direction: rtl }",
+      ".foo{all:unset;direction:rtl}",
+    );
+    minify_test(
+      ".foo { direction: rtl; direction: var(--x); all: revert-layer }",
+      ".foo{all:revert-layer;direction:rtl;direction:var(--x)}",
+    );
+    minify_test(
+      ".foo { unicode-bidi: var(--x); all: revert-layer }",
+      ".foo{all:revert-layer;unicode-bidi:var(--x)}",
     );
     minify_test(".foo { background: var(--foo); all: unset; }", ".foo{all:unset}");
     minify_test(

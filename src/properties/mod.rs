@@ -1065,7 +1065,7 @@ macro_rules! define_properties {
           ContentOrRaw::Content(content) => content
         };
 
-        let deserializer = serde_content::Deserializer::new(content).coerce_numbers();
+        let deserializer = serde_content::Deserializer::new(crate::serialization::null_to_none(content)).coerce_numbers();
         match partial.property_id {
           $(
             $(#[$meta])*
@@ -1452,6 +1452,7 @@ define_properties! {
   "transition-duration": TransitionDuration(SmallVec<[NonNegative<Time>; 1]>, VendorPrefix) / WebKit / Moz / Ms,
   "transition-delay": TransitionDelay(SmallVec<[Time; 1]>, VendorPrefix) / WebKit / Moz / Ms,
   "transition-timing-function": TransitionTimingFunction(SmallVec<[EasingFunction; 1]>, VendorPrefix) / WebKit / Moz / Ms,
+  "transition-behavior": TransitionBehavior(SmallVec<[TransitionBehavior; 1]>),
   "transition": Transition(SmallVec<[Transition<'i>; 1]>, VendorPrefix) / WebKit / Moz / Ms shorthand: true,
 
   "animation-name": AnimationName(AnimationNameList<'i>, VendorPrefix) / WebKit / Moz / O,
@@ -1524,6 +1525,7 @@ define_properties! {
   "resize": Resize(Resize),
   "cursor": Cursor(Cursor<'i>),
   "caret-color": CaretColor(ColorOrAuto),
+  "caret-animation": CaretAnimation(CaretAnimation),
   "caret-shape": CaretShape(CaretShape),
   "caret": Caret(Caret) shorthand: true,
   "user-select": UserSelect(UserSelect, VendorPrefix) / WebKit / Moz / Ms,
