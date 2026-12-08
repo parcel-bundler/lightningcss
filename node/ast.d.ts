@@ -7081,6 +7081,19 @@ export type PseudoElement =
       kind: "checkmark";
     }
   | {
+      kind: "scroll-marker";
+    }
+  | {
+      kind: "scroll-marker-group";
+    }
+  | {
+      /**
+       * The direction the button scrolls its scroll container toward.
+       */
+      direction: ScrollButtonDirection;
+      kind: "scroll-button";
+    }
+  | {
       kind: "grammar-error";
     }
   | {
@@ -7116,6 +7129,21 @@ export type WebKitScrollbarPseudoElement =
   | "corner"
   | "resizer";
 export type ViewTransitionPartName = string;
+/**
+ * A [`<scroll-button-direction>`](https://drafts.csswg.org/css-overflow-5/#typedef-scroll-button-direction) value, or `*`, as accepted by the `::scroll-button()` pseudo element.
+ */
+export type ScrollButtonDirection =
+  | "*"
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "block-start"
+  | "block-end"
+  | "inline-start"
+  | "inline-end"
+  | "prev"
+  | "next";
 export type Selector = SelectorComponent[];
 export type SelectorList = Selector[];
 /**
