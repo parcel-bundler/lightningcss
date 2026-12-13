@@ -1020,6 +1020,11 @@ impl Feature {
             return false;
           }
         }
+        if let Some(version) = browsers.safari {
+          if version < 1770240 {
+            return false;
+          }
+        }
         if let Some(version) = browsers.opera {
           if version < 4718592 {
             return false;
@@ -1035,7 +1040,7 @@ impl Feature {
             return false;
           }
         }
-        if browsers.ie.is_some() || browsers.ios_saf.is_some() || browsers.safari.is_some() {
+        if browsers.ie.is_some() || browsers.ios_saf.is_some() {
           return false;
         }
       }
