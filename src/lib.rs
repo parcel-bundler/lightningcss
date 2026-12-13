@@ -7267,6 +7267,47 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    minify_test(
+      ".foo { font: 10px serif; font-variant-numeric: oldstyle-nums; }",
+      ".foo{font:10px serif;font-variant-numeric:oldstyle-nums}",
+    );
+    minify_test(
+      ".foo { font-variant-numeric: oldstyle-nums; font: 10px serif; }",
+      ".foo{font-variant-numeric:oldstyle-nums;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-variant-numeric: oldstyle-nums; font-variant-alternates: stylistic(my-style); }",
+      ".foo{font:10px serif;font-variant-numeric:oldstyle-nums;font-variant-alternates:stylistic(my-style)}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-variant: small-caps; }",
+      ".foo{font:10px serif;font-variant:small-caps}",
+    );
+    minify_test(
+      ".foo { font-kerning: none; font: 10px serif; }",
+      ".foo{font-kerning:none;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-kerning: none; }",
+      ".foo{font:10px serif;font-kerning:none}",
+    );
+    minify_test(
+      ".foo { font-optical-sizing: none; font: 10px serif; }",
+      ".foo{font-optical-sizing:none;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-optical-sizing: none; }",
+      ".foo{font:10px serif;font-optical-sizing:none}",
+    );
+    minify_test(
+      ".foo { font-synthesis-style: oblique-only; font: 10px serif; }",
+      ".foo{font-synthesis-style:oblique-only;font:10px serif}",
+    );
+    minify_test(
+      ".foo { font: 10px serif; font-synthesis-style: oblique-only; }",
+      ".foo{font:10px serif;font-synthesis-style:oblique-only}",
+    );
   }
 
   #[test]
@@ -7439,6 +7480,19 @@ mod tests {
     minify_test(".x:has(.bar, #foo) {color:red}", ".x:has(.bar,#foo){color:red}");
     minify_test(".x:has(span + span) {color:red}", ".x:has(span+span){color:red}");
     minify_test("a:has(:visited) {color:red}", "a:has(:visited){color:red}");
+    error_test(
+      "a:has(::before) {color:red}",
+      ParserError::SelectorError(SelectorError::InvalidState),
+    );
+    error_test(
+      "video:not(:has(::backdrop)) {color:red}",
+      ParserError::SelectorError(SelectorError::InvalidState),
+    );
+    error_test("foo:has() {color:red}", ParserError::EndOfInput);
+    error_test(
+      "foo:has(slot=\"selection\") {color:red}",
+      ParserError::UnexpectedToken(Token::Delim('=')),
+    );
     for element in [
       "-webkit-scrollbar",
       "-webkit-scrollbar-button",
@@ -8772,6 +8826,10 @@ mod tests {
       ".foo { width: calc(100vw / 2 - 6px + 0px) }",
       ".foo{width:calc(50vw - 6px)}",
     );
+    minify_test(
+      ".foo { width: calc((2px + max(1em, 2vw)) - (2px + min(1px, 1vw))) }",
+      ".foo{width:calc(max(1em,2vw) - min(1px,1vw))}",
+    );
     minify_test(".foo { width: calc(1px + 1) }", ".foo{width:calc(1px + 1)}");
     minify_test(".foo { width: calc( (1em - calc( 10px + 1em)) / 2) }", ".foo{width:0}");
     minify_test(
@@ -9039,6 +9097,38 @@ mod tests {
     minify_test(
       ".foo { width: calc(2 * min(1px, 1vmin) - min(1px, 1vmin)); }",
       ".foo{width:calc(2*min(1px,1vmin) - min(1px,1vmin))}",
+    );
+    minify_test(
+      ".foo { right: calc(32px + ((min(100vw, 1724px) - 464px) / 12) + ((100vw - min(100vw - 112px, 1612px)) / 2)); }",
+      ".foo{right:calc(min(100vw,1724px)/12 - 6.66667px + 50vw + min(100vw - 112px,1612px)/-2)}",
+    );
+    minify_test(
+      ".foo { width: calc((1em + 2px) + (3px + 4em)); }",
+      ".foo{width:calc(5em + 5px)}",
+    );
+    minify_test(
+      ".foo { width: calc((1em + 2px) + (3% + 4em)); }",
+      ".foo{width:calc(5em + 2px + 3%)}",
+    );
+    minify_test(
+      ".foo { width: calc((1 + 2px) + (3 + 4px)); }",
+      ".foo{width:calc(4 + 6px)}",
+    );
+    minify_test(
+      ".foo { width: calc((1em - 2px) + (3px - 4em)); }",
+      ".foo{width:calc(1px - 3em)}",
+    );
+    minify_test(
+      ".foo { height: calc((100dvh - 10.5rem) + (4vh + 230px)); }",
+      ".foo{height:calc(100dvh - 10.5rem + 4vh + 230px)}",
+    );
+    minify_test(
+      ".foo { width: calc((1 + 2px) + (-1 + 3px)); }",
+      ".foo{width:calc(0 + 5px)}",
+    );
+    minify_test(
+      ".foo { width: calc((1px + 1%) - (2em + 3vw)); }",
+      ".foo{width:calc(1px + 1% - 2em - 3vw)}",
     );
     minify_test(
       ".foo { width: calc(100% - clamp(1.125rem, 1.25vw, 1.2375rem) - clamp(1.125rem, 1.25vw, 1.2375rem)); }",
@@ -12211,6 +12301,32 @@ mod tests {
 
   #[test]
   fn test_transitions() {
+    minify_test(
+      ".foo { transition: opacity 1s allow-discrete }",
+      ".foo{transition:opacity 1s allow-discrete}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s allow-discrete, display 1s }",
+      ".foo{transition:opacity 1s allow-discrete,display 1s}",
+    );
+    minify_test(".foo { transition: opacity 1s normal }", ".foo{transition:opacity 1s}");
+    minify_test(
+      ".foo { transition-behavior: allow-discrete }",
+      ".foo{transition-behavior:allow-discrete}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-behavior: allow-discrete }",
+      ".foo{transition:opacity 1s allow-discrete}",
+    );
+    // The shorthand resets transition-behavior.
+    minify_test(
+      ".foo { transition-behavior: allow-discrete; transition: opacity 1s }",
+      ".foo{transition:opacity 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-behavior: var(--behavior) }",
+      ".foo{transition:opacity 1s;transition-behavior:var(--behavior)}",
+    );
     property_range_test(&["transition-delay"], &[("-1s", Some("-1s"))]);
     property_range_test(
       &["transition"],
@@ -12993,10 +13109,114 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        transition: opacity 1s allow-discrete;
+      }
+    "#},
+      Browsers {
+        chrome: Some(117 << 16),
+        firefox: Some(129 << 16),
+        safari: Some((17 << 16) | (4 << 8)),
+        ..Browsers::default()
+      },
+    );
+    // Older browsers drop a `transition` that contains `allow-discrete`.
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#},
+      Browsers {
+        chrome: Some(116 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .foo {
+        transition: opacity 1s allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        -webkit-transition: opacity 1s;
+        transition: opacity 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#},
+      Browsers {
+        safari: Some(6 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .foo {
+        transition: margin-inline-start 1s allow-discrete;
+      }
+    "#,
+      indoc! {r#"
+      .foo:not(:-webkit-any(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi))) {
+        transition: margin-left 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:not(:is(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi))) {
+        transition: margin-left 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:-webkit-any(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi)) {
+        transition: margin-right 1s;
+        transition-behavior: allow-discrete;
+      }
+
+      .foo:is(:lang(ae), :lang(ar), :lang(arc), :lang(bcc), :lang(bqi), :lang(ckb), :lang(dv), :lang(fa), :lang(glk), :lang(he), :lang(ku), :lang(mzn), :lang(nqo), :lang(pnb), :lang(ps), :lang(sd), :lang(ug), :lang(ur), :lang(yi)) {
+        transition: margin-right 1s;
+        transition-behavior: allow-discrete;
+      }
+    "#
+      },
+      Browsers {
+        safari: Some(8 << 16),
+        ..Browsers::default()
+      },
+    );
   }
 
   #[test]
   fn test_animation() {
+    minify_test(".foo { animation-composition: add }", ".foo{animation-composition:add}");
+    minify_test(
+      ".foo { animation: fade 1s; animation-composition: add }",
+      ".foo{animation:1s fade;animation-composition:add}",
+    );
+    // Chrome doesn't reset animation-composition from the shorthand, so it stays before it.
+    minify_test(
+      ".foo { animation-composition: add; animation: fade 1s }",
+      ".foo{animation-composition:add;animation:1s fade}",
+    );
+    minify_test(
+      ".foo { animation: fade 1s; animation-composition: add; animation: spin 2s }",
+      ".foo{animation:1s fade;animation-composition:add;animation:2s spin}",
+    );
     property_range_test(&["animation-delay"], &[("-1s", Some("-1s"))]);
     property_range_test(
       &["animation"],
@@ -31736,6 +31956,17 @@ mod tests {
       }
     "#,
       ParserError::UnexpectedToken(crate::properties::custom::Token::Function("var".into())),
+    );
+
+    error_test(
+      r#"
+      @property --property-name {
+        syntax: '<percentage>';
+        inherits: false;
+        initial-value: calc((1% + 2) + (3% + 4));
+      }
+    "#,
+      ParserError::UnexpectedToken(crate::properties::custom::Token::Function("calc".into())),
     );
 
     error_test(
