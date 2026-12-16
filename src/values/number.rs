@@ -125,6 +125,9 @@ impl ToCss for CSSNumber {
     W: std::fmt::Write,
   {
     let number = *self;
+    if number.is_nan() {
+      return dest.write_str(if dest.in_calc { "NaN" } else { "calc(NaN)" });
+    }
     if number != 0.0 && number.abs() < 1.0 {
       let mut s = String::new();
       cssparser::ToCss::to_css(self, &mut s)?;
