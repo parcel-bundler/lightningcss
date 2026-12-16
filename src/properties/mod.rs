@@ -132,8 +132,9 @@ use crate::traits::{Parse, ParseWithOptions, Shorthand, ToCss};
 use crate::values::number::{CSSInteger, CSSNumber, NonNegative};
 use crate::values::string::CowArcStr;
 use crate::values::{
-  alpha::*, color::*, easing::EasingFunction, ident::DashedIdentReference, ident::NoneOrCustomIdentList, image::*,
-  length::*, position::*, rect::*, shape::FillRule, size::Size2D, time::Time,
+  alpha::*, color::*, easing::EasingFunction, ident::CustomIdent, ident::DashedIdentReference,
+  ident::NoneOrCustomIdentList, image::*, length::*, position::*, rect::*, shape::FillRule, size::Size2D,
+  time::Time,
 };
 use crate::vendor_prefix::VendorPrefix;
 #[cfg(feature = "visitor")]
@@ -239,8 +240,8 @@ macro_rules! define_properties {
 
     impl<'i> Parse<'i> for PropertyId<'i> {
       fn parse<'t>(input: &mut Parser<'i, 't>) -> Result<Self, ParseError<'i, ParserError<'i>>> {
-        let name = input.expect_ident()?;
-        Ok(CowArcStr::from(name).into())
+        let name = CustomIdent::parse(input)?;
+        Ok(name.0.into())
       }
     }
 
