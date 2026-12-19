@@ -12815,44 +12815,6 @@
       ]
     },
     {
-      "id": "css/css-transitions/parsing/transition-property-invalid.html#e5d94da734c9fd9f:0",
-      "property": "transition-property",
-      "value": "none, one",
-      "lane": "parser",
-      "modes": [
-        "minify",
-        "lower-minify"
-      ],
-      "outcome": {
-        "code": "transition-property:none,one",
-        "recognition": "typed",
-        "status": "invalid-typed"
-      },
-      "review": "transition-identifiers",
-      "corpora": [
-        "discovery"
-      ]
-    },
-    {
-      "id": "css/css-transitions/parsing/transition-property-invalid.html#e5d94da734c9fd9f:0",
-      "property": "transition-property",
-      "value": "none, one",
-      "lane": "parser",
-      "modes": [
-        "print",
-        "lower"
-      ],
-      "outcome": {
-        "code": "transition-property: none, one",
-        "recognition": "typed",
-        "status": "invalid-typed"
-      },
-      "review": "transition-identifiers",
-      "corpora": [
-        "discovery"
-      ]
-    },
-    {
       "id": "css/css-transitions/parsing/transition-property-invalid.html#ed5a77cfc3f1cfe2:0",
       "property": "transition-property",
       "value": "unset, top",
