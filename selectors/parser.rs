@@ -319,6 +319,18 @@ pub trait Parser<'i> {
     false
   }
 
+  /// Parses a non-functional tree-structural pseudo-class (such as `:empty`)
+  /// in a position where tree-structural pseudo-classes are not allowed, e.g.
+  /// after `::part()`. Defaults to treating it like any other unrecognized
+  /// pseudo-class in that position.
+  fn parse_tree_structural_pseudo_class_in_invalid_position(
+    &self,
+    location: SourceLocation,
+    name: CowRcStr<'i>,
+  ) -> Result<<Self::Impl as SelectorImpl<'i>>::NonTSPseudoClass, ParseError<'i, Self::Error>> {
+    self.parse_non_ts_pseudo_class(location, name)
+  }
+
   /// Parses non-tree-structural pseudo-classes. Tree structural pseudo-classes,
   /// like `:first-child`, are built into this library.
   ///
@@ -3132,6 +3144,19 @@ where
   }))
 }
 
+fn is_tree_structural_pseudo_class<'i, P, Impl>(parser: &P, name: &str) -> bool
+where
+  P: Parser<'i, Impl = Impl>,
+  Impl: SelectorImpl<'i>,
+{
+  match_ignore_ascii_case! { name,
+    "first-child" | "last-child" | "only-child" | "root" | "empty" | "scope" |
+    "first-of-type" | "last-of-type" | "only-of-type" => true,
+    "host" => P::parse_host(parser),
+    _ => false,
+  }
+}
+
 fn parse_simple_pseudo_class<'i, P, Impl>(
   parser: &P,
   location: SourceLocation,
@@ -3168,6 +3193,22 @@ where
     match_ignore_ascii_case! { &name,
         "only-child" => return Ok(Component::Nth(NthSelectorData::only(/* of_type = */ false))),
         _ => {}
+    }
+  }
+
+  // Tree-structural pseudo-classes are known, but not allowed after a pseudo-element.
+  // Handle them before the unknown-pseudo-class fallback so they aren't reported as
+  // unrecognized, and report each of them only once.
+  if !state.allows_tree_structural_pseudo_classes() && is_tree_structural_pseudo_class::<P, Impl>(parser, &name) {
+    if state.intersects(SelectorParsingState::AFTER_WEBKIT_SCROLLBAR) {
+      return Err(location.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterWebKitScrollbar));
+    }
+    if state.intersects(SelectorParsingState::AFTER_PSEUDO_ELEMENT) {
+      return Err(location.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterPseudoElement));
+    }
+    if state.intersects(SelectorParsingState::AFTER_PART) {
+      let pseudo_class = P::parse_tree_structural_pseudo_class_in_invalid_position(parser, location, name)?;
+      return Ok(Component::NonTSPseudoClass(pseudo_class));
     }
   }
 
