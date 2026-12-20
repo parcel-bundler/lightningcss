@@ -74,6 +74,7 @@ pub struct Printer<'a, 'c, W> {
   pub(crate) source_maps: Vec<Option<SourceMap>>,
   pub(crate) loc: Location,
   indent: u8,
+  pub(crate) layer_depth: u8,
   line: u32,
   col: u32,
   pub(crate) minify: bool,
@@ -105,6 +106,7 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
         column: 1,
       },
       indent: 0,
+      layer_depth: 0,
       line: 0,
       col: 0,
       minify: options.minify,
@@ -237,6 +239,12 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
   /// Returns whether the indent level is greater than one.
   pub fn is_nested(&self) -> bool {
     self.indent > 2
+  }
+
+  pub(crate) fn is_nested_for_composes(&self, selectors: &SelectorList) -> bool {
+    // Only a style rule with its own selectors can compose through a chain of layers.
+    self.is_nested()
+      && (selectors.0.is_empty() || self.context.is_some() || self.indent > 2 * (self.layer_depth + 1))
   }
 
   /// Adds a mapping to the source map, if any.

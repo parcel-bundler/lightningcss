@@ -158,7 +158,10 @@ impl<'a, 'i, T: ToCss> ToCss for LayerBlockRule<'i, T> {
     dest.write_char('{')?;
     dest.indent();
     dest.newline()?;
-    self.rules.to_css(dest)?;
+    dest.layer_depth += 1;
+    let result = self.rules.to_css(dest);
+    dest.layer_depth -= 1;
+    result?;
     dest.dedent();
     dest.newline()?;
     dest.write_char('}')
