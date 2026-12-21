@@ -6,8 +6,7 @@
   "Size: prune the unneeded `-webkit-` from same-value `var()` prefix pairs when targets don't need it (parsed pairs already are)."
  ],
  "blockingForAuthor": [],
- "state": "ready-held",
- "followupPr": null,
- "branch": "claude/followup-1259-1316",
- "note": "Branch pushed; PR held until one of #1434/#1435/#1436 merges (3-open cap)."
+ "state": "open",
+ "followupPr": 1457,
+ "branch": "claude/followup-1259-1316"
 }

@@ -8,6 +8,6 @@
   "Don't serialize :nth-child(2 of ::before) as the invalid '2 of '."
  ],
  "blockingForAuthor": [],
- "state": "open",
+ "state": "done",
  "followupPr": 1436
 }

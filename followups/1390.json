@@ -7,7 +7,7 @@
   "Separate fix: nested `atan2()` is still exponential (parse_atan2 retries each argument type); 10 levels with var() take ~8 s."
  ],
  "blockingForAuthor": [],
- "state": "open",
+ "state": "done",
  "followupPr": 1434,
  "note": "cleanups merged in #1430; atan2 linear-time prototype on claude/proto-atan2-single-parse awaiting maintainer review"
 }
