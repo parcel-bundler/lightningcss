@@ -1,0 +1,34 @@
+{
+  "number": 1441,
+  "title": "Adopt npm trusted publishing for Lightning CSS packages",
+  "type": "feature",
+  "status": "feature-request",
+  "duplicateOf": null,
+  "fixedBy": null,
+  "regression": null,
+  "severity": "low",
+  "impact": "Supply-chain hardening for a package with 200M+ weekly downloads; no user-facing bug.",
+  "area": "other",
+  "code": [
+    ".github/workflows/release.yml: release job",
+    "scripts/build-npm.js",
+    "scripts/build-wasm.js"
+  ],
+  "summary": "Asks to replace the long-lived NPM_TOKEN in release.yml with npm trusted publishing (OIDC), which also adds provenance. Feasible without changing the build: the `release` job needs `permissions: id-token: write`, a setup-node step with npm >= 11.5.1 (the job currently has no setup-node and uses the runner's default Node/npm), and the `.npmrc` token line removed. The real work is on npmjs.com: each of the 25 published packages (lightningcss, lightningcss-cli, lightningcss-wasm, 11 `lightningcss-<platform>` and 11 `lightningcss-cli-<platform>`) needs its own trusted publisher entry (parcel-bundler/lightningcss, workflow release.yml), all configured before the first OIDC release, because the publish loop stops at the first failure and would leave a partial release. Your call: do you want to adopt it (and do the npm-side setup yourself, since it needs package owner access), accept the reporter's offer of a workflow PR, or decline for now?",
+  "repro": null,
+  "evidence": "Read .github/workflows/release.yml and release-crates.yml and scripts/build-npm.js / build-wasm.js on master 29e346f. Publishing: one `release` job writes `//registry.npmjs.org/:_authToken=${NPM_TOKEN}` to ~/.npmrc, then runs `npm publish` for npm/* (11 node + 11 cli platform packages from build-npm.js), wasm, cli and the root package. All generated package.json files spread the root package.json, so they inherit `repository.url = https://github.com/parcel-bundler/lightningcss.git`, which provenance requires to match the repo. Crates are published separately with CRATES_IO_TOKEN; crates.io also supports trusted publishing if you want parity. No repro needed.",
+  "suggestedLabels": [
+    "enhancement"
+  ],
+  "action": "needs-maintainer-decision",
+  "fix": {
+    "size": "small",
+    "approach": "Workflow change is ~5 lines; npm-side config for 25 packages is the bulk.",
+    "goodFirstIssue": false
+  },
+  "openPRs": [],
+  "subcases": null,
+  "draftReply": null,
+  "confidence": "high",
+  "notVerified": "Exact minimum npm/Node version for OIDC publishing taken from npm docs as of 2025; not exercised."
+}

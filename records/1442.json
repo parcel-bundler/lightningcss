@@ -1,0 +1,37 @@
+{
+  "number": 1442,
+  "title": "`var()` fails to parse when its name is computed by `ident()`, `var()` or `attr()`",
+  "type": "feature",
+  "status": "feature-request",
+  "duplicateOf": null,
+  "fixedBy": null,
+  "regression": null,
+  "severity": "low",
+  "impact": "No real project cited; only WebKit reportedly implements ident(). Likely agent-found.",
+  "area": "parser",
+  "code": [
+    "src/properties/custom.rs: TokenList::parse_with_options / Variable::parse"
+  ],
+  "summary": "`var()` whose first argument is computed (`var(ident(\"--a-\" var(--m)))`, `var(var(--k), red)`, `var(attr(...))`) is a hard parse error in strict mode and the declaration is dropped (with a warning) under errorRecovery, because `Variable::parse` requires a `<dashed-ident>`. The syntax is draft-only: css-variables-2's arbitrary-substitution argument grammar and `ident()` in css-values-5 are both EDs with Work Status \"exploring\"; only WebKit ships it, Chromium 158 rejects all forms, and Mozilla/WebKit standards-positions have no entry. By your #1218 rule (single-engine draft syntax goes behind `drafts`), I recommend gating support behind a drafts flag, keeping today's behavior (strict error, recovery warning + drop) without it. Accepting it is not output-neutral: the PR review of #1452 found `color:red;color:var(ident(\"--a\"))` minifies to only the second declaration, dropping the fallback Chrome needs (the #1392 fallback-handler class); see reviews/pr-1452.md. Decision for you: drafts flag (recommended) or ungated.",
+  "repro": "CLI: a{color:var(ident(\"--color-\" var(--mode)))} -> Unexpected token Function(\"ident\")",
+  "evidence": "Master CLI (29e346f): `a{color:var(ident(\"--color-\" var(--mode)))} b{color:blue}` strict: `Unexpected token Function(\"ident\")` (the CLI panics on the unwrap, as for any parse error); `--error-recovery`: warning and output `b{color:#00f}`; `var(var(--key), red)` same. Code: src/properties/custom.rs `TokenList::parse_with_options` (f == \"var\" -> `Variable::parse`) -> `DashedIdentReference::parse_with_options`. Spec: css-variables-2 Overview.bs L522-530 (`var() = var( <custom-property-name> , <declaration-value>? )`, argument grammar `<var-args> = var( <declaration-value> , <declaration-value>? )`); css-values-5 Overview.bs status ED / Exploring, ident() at section \"Constructing <custom-ident> values\". probe.mjs (HeadlessChrome 158): CSS.supports('color','var(ident(\"--a\"))'), ('color','var(var(--k))'), ('color','var(attr(data-x type(<custom-ident>)))') and even ('view-transition-name','ident(\"a\" 1)') are all false. BCD 8.1.10 has no ident() entry.",
+  "suggestedLabels": [
+    "enhancement"
+  ],
+  "action": "needs-maintainer-decision",
+  "fix": {
+    "size": "small",
+    "approach": "Behind a drafts flag: when the first var() argument isn't a dashed ident, keep the call as an unparsed function; also stop the fallback handler from dropping an earlier declaration for such values.",
+    "goodFirstIssue": false
+  },
+  "openPRs": [
+    {
+      "number": 1452,
+      "assessment": "claims to fix by preserving as Function token list; not reviewed in this triage"
+    }
+  ],
+  "subcases": null,
+  "draftReply": null,
+  "confidence": "medium",
+  "notVerified": "WebKit support (no WebKit binary here); Firefox status."
+}

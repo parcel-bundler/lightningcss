@@ -1,0 +1,35 @@
+{
+  "number": 1451,
+  "title": "Minifier turns a nameless `animation` shorthand into `animation:none`",
+  "type": "bug",
+  "status": "duplicate",
+  "duplicateOf": 337,
+  "fixedBy": null,
+  "regression": null,
+  "severity": "high",
+  "impact": "Vite production build broke an animation; #337 and #1095 report the same, PR open since 2024.",
+  "area": "minification",
+  "code": [
+    "src/properties/animation.rs: impl ToCss for Animation"
+  ],
+  "summary": "Nameless `animation` shorthand (`animation: 4.2s ease both`) minifies to `animation:none`, so a modifier class that only sets `animation-name` gets duration 0s and no fill mode (reporter hit it in a Vite production build). Same root cause as #337 (and #1095, explicit `none`): `Animation::to_css` skips every component when the name is `none`. Not specific to minify or targets. Open PR #879 (from 2024) fixes it; our earlier review requested changes (one failing test, plus the optional `none`->`1` output change) and that review was never posted, so #879 is waiting on you. Recommend closing #1451 as a duplicate of #337 and getting #879 moving: this is silent wrong output on a realistic pattern.",
+  "repro": ".a{animation:4.2s ease both}.a.b{animation-name:fade} -> .a{animation:none}...",
+  "evidence": "Master CLI 29e346f --minify: `.a{animation:4.2s ease both}.a.b{animation-name:fade}` -> `.a{animation:none}.a.b{animation-name:fade}`; `.a{animation:infinite}` -> `animation:none`; `animation:none 1s linear infinite` -> `animation:none`. equivalence.mjs (Chromium 158) on the reporter's CSS: NOT equivalent (animation-duration 4.2s -> 0s, opacity mid-animation 0.80 vs 1). Prior review target/triage/reviews/pr-879.md: PR fixes the `.a`/`.a.b` override case (base NOT EQUIV, PR equiv); `gh api pulls/879/reviews` is empty.",
+  "suggestedLabels": [],
+  "action": "link-duplicate",
+  "fix": {
+    "size": "small",
+    "approach": "PR #879.",
+    "goodFirstIssue": false
+  },
+  "openPRs": [
+    {
+      "number": 879,
+      "assessment": "right fix; earlier review requested changes (one failing test), never posted"
+    }
+  ],
+  "subcases": null,
+  "draftReply": null,
+  "confidence": "high",
+  "notVerified": null
+}

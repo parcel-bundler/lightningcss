@@ -1,0 +1,38 @@
+{
+  "number": 1443,
+  "title": "Minifying `background-position` prints `left`, `top` and `0%` as the length `0`",
+  "type": "bug",
+  "status": "confirmed",
+  "duplicateOf": null,
+  "fixedBy": null,
+  "regression": null,
+  "severity": "low",
+  "impact": "Only getComputedStyle output differs; no rendering change. Agent-style report.",
+  "area": "minification",
+  "code": [
+    "src/values/position.rs: Position::to_css, Into<LengthPercentage> for Left/Top"
+  ],
+  "summary": "Minified `background-position`/`mask-position` (and the position inside `background` and gradients) prints `left`, `top` and `0%` as `0`; the computed value changes from `0%` to `0px` (e.g. `left` computes to `0% 50%` vs `0px 50%`). Rendering is identical, so the only observable effect is getComputedStyle output; it's a spec-precise report (filed alongside #1442 by the same author, no real project). Open PR #1444 fixes it by printing `0%`, which costs one byte for every such position in minified output. Low priority; your call whether the computed-value fidelity is worth the bytes or to close as won't fix.",
+  "repro": ".a{background-position:left} -> .a{background-position:0}",
+  "evidence": "Master CLI 29e346f --minify: `.a{background-position:left}.b{background-position:right top}.c{background-position:0% 0%}.d{mask-position:left}.e{background:url(a.png) left no-repeat}.f{background-image:radial-gradient(at left top,red,blue)}` -> `.a{background-position:0}.b{background-position:100% 0}.c{background-position:0 0}.d{mask-position:0}.e{background:url(a.png) 0 no-repeat}.f{background-image:radial-gradient(at 0 0,red,#00f)}`. equivalence.mjs (Chromium 158): NOT equivalent only in computed background-position (`0% 50%` -> `0px 50%`, `0% 0%` -> `0px 0px`); no layout difference. PR #1444 build (merged onto master) prints `0%`, `100% 0%`, `0% 0%`. Code: src/values/position.rs `Into<LengthPercentage>` for Left/Top and `Position::to_css` last branch.",
+  "suggestedLabels": [
+    "bug",
+    "area: minification"
+  ],
+  "action": "needs-maintainer-decision",
+  "fix": {
+    "size": "small",
+    "approach": "Print 0% for side keywords and zero percentages (PR #1444).",
+    "goodFirstIssue": false
+  },
+  "openPRs": [
+    {
+      "number": 1444,
+      "assessment": "implements 0% printing; not reviewed here"
+    }
+  ],
+  "subcases": null,
+  "draftReply": null,
+  "confidence": "high",
+  "notVerified": "WebKit/Firefox computed values."
+}
