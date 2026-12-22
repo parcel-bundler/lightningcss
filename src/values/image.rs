@@ -390,7 +390,10 @@ impl<'i> ToCss for ImageSet<'i> {
 impl<'i> IsCompatible for ImageSet<'i> {
   fn is_compatible(&self, browsers: Browsers) -> bool {
     compat::Feature::ImageSet.is_compatible(browsers)
-      && self.options.iter().all(|opt| opt.image.is_compatible(browsers))
+      && self.options.iter().all(|opt| {
+        opt.image.is_compatible(browsers)
+          && (opt.file_type.is_none() || compat::Feature::ImageSetType.is_compatible(browsers))
+      })
   }
 }
 
