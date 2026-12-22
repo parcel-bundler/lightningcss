@@ -25621,6 +25621,24 @@ mod tests {
   }
 
   #[test]
+  fn test_var_computed_name() {
+    minify_test(
+      r#"a { color: var(ident("--color-" var(--mode))) }"#,
+      r#"a{color:var(ident("--color-" var(--mode)))}"#,
+    );
+    minify_test("a { color: var(var(--key), red) }", "a{color:var(var(--key), red)}");
+    minify_test(
+      "a { color: var(attr(data-x type(<custom-ident>))) }",
+      "a{color:var(attr(data-x type(<custom-ident>)))}",
+    );
+    minify_test(r#"a { --x: var(ident("--a")) }"#, r#"a{--x:var(ident("--a"))}"#);
+    minify_test(
+      r#"a { color: var(--a, var(ident("--b"))) }"#,
+      r#"a{color:var(--a,var(ident("--b")))}"#,
+    );
+  }
+
+  #[test]
   fn test_custom_properties() {
     minify_test(".foo { --test: ; }", ".foo{--test: }");
     minify_test(".foo { --test:  ; }", ".foo{--test: }");

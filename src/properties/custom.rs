@@ -386,8 +386,23 @@ impl<'i> TokenList<'i> {
             tokens.push(TokenOrValue::Url(Url::parse(input)?));
           } else if f == "var" {
             let var = input.parse_nested_block(|input| {
-              let var = Variable::parse(input, options, depth + 1)?;
-              Ok(TokenOrValue::Var(var))
+              // The name may be computed by a substitution function such as ident(), var() or attr().
+              // Keep those as a plain function so the declaration is preserved as written.
+              let state = input.state();
+              let is_dashed_ident = input
+                .try_parse(|input| DashedIdentReference::parse_with_options(input, options))
+                .is_ok();
+              input.reset(&state);
+              if is_dashed_ident {
+                let var = Variable::parse(input, options, depth + 1)?;
+                Ok(TokenOrValue::Var(var))
+              } else {
+                let arguments = TokenList::parse(input, options, depth + 1)?;
+                Ok(TokenOrValue::Function(Function {
+                  name: Ident(f.clone()),
+                  arguments,
+                }))
+              }
             })?;
             tokens.push(var);
           } else if f == "env" {
