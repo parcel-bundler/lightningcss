@@ -1,6 +1,6 @@
 //! CSS properties related to transitions.
 
-use super::{Property, PropertyId};
+use super::{CustomPropertyName, Property, PropertyId};
 use crate::compat;
 use crate::context::PropertyHandlerContext;
 use crate::declaration::{DeclarationBlock, DeclarationList};
@@ -100,13 +100,47 @@ impl<'i> ToCss for Transition<'i> {
   where
     W: std::fmt::Write,
   {
+    // A <custom-ident> property name that is also a transition-behavior or
+    // easing function keyword would be parsed as that keyword instead, so
+    // write the keyword it collides with first to keep the name a property.
+    let unknown_name = match &self.property {
+      PropertyId::Custom(CustomPropertyName::Unknown(name)) => Some(name.as_ref()),
+      _ => None,
+    };
+    let behavior_first = unknown_name.map_or(false, |name| {
+      name.eq_ignore_ascii_case("normal") || name.eq_ignore_ascii_case("allow-discrete")
+    });
+    let timing_first = unknown_name.map_or(false, |name| {
+      [
+        "linear",
+        "ease",
+        "ease-in",
+        "ease-out",
+        "ease-in-out",
+        "step-start",
+        "step-end",
+      ]
+      .iter()
+      .any(|keyword| name.eq_ignore_ascii_case(keyword))
+    });
+
+    if behavior_first {
+      self.behavior.to_css(dest)?;
+      dest.write_char(' ')?;
+    }
+
+    if timing_first {
+      self.timing_function.to_css(dest)?;
+      dest.write_char(' ')?;
+    }
+
     self.property.to_css(dest)?;
     if !self.duration.is_zero() || !self.delay.is_zero() {
       dest.write_char(' ')?;
       self.duration.to_css(dest)?;
     }
 
-    if !self.timing_function.is_ease() {
+    if !timing_first && !self.timing_function.is_ease() {
       dest.write_char(' ')?;
       self.timing_function.to_css(dest)?;
     }
@@ -116,7 +150,7 @@ impl<'i> ToCss for Transition<'i> {
       self.delay.to_css(dest)?;
     }
 
-    if self.behavior != TransitionBehavior::Normal {
+    if !behavior_first && self.behavior != TransitionBehavior::Normal {
       dest.write_char(' ')?;
       self.behavior.to_css(dest)?;
     }
