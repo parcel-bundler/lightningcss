@@ -237,7 +237,7 @@ impl Targets {
 
   pub(crate) fn should_compile_selectors(&self) -> bool {
     self.include.intersects(Features::Selectors)
-      || (!self.exclude.intersects(Features::Selectors) && self.browsers.is_some())
+      || (!self.exclude.contains(Features::Selectors) && self.browsers.is_some())
   }
 
   pub(crate) fn prefixes(&self, prefix: VendorPrefix, feature: crate::prefixes::Feature) -> VendorPrefix {

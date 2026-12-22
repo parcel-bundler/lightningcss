@@ -68,6 +68,25 @@ test('can disable features', () => {
   assert.equal(res.code.toString(), '.foo{color:lch(50.998% 135.363 338)}');
 });
 
+test('excluding :dir() preserves other selector fallbacks', () => {
+  let options = {
+    filename: 'test.css',
+    code: Buffer.from('a, ::-webkit-scrollbar { color: red } input:autofill:dir(rtl) { color: red }'),
+    minify: true,
+    targets: { safari: 14 << 16 }
+  };
+
+  let res = transform({ ...options, exclude: Features.DirSelector });
+  assert.equal(
+    res.code.toString(),
+    'a{color:red}::-webkit-scrollbar{color:red}' +
+    'input:-webkit-autofill:dir(rtl){color:red}input:autofill:dir(rtl){color:red}'
+  );
+
+  res = transform({ ...options, exclude: Features.Selectors });
+  assert.equal(res.code.toString(), 'a,::-webkit-scrollbar{color:red}input:autofill:dir(rtl){color:red}');
+});
+
 test('can disable prefixing', () => {
   let res = transform({
     filename: 'test.css',
