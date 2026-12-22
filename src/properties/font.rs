@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use super::{Property, PropertyId, CustomPropertyName};
+use super::{CustomPropertyName, Property, PropertyId};
 use crate::compat::Feature;
 use crate::context::PropertyHandlerContext;
 use crate::declaration::{DeclarationBlock, DeclarationList};
