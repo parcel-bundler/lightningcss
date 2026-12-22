@@ -95,6 +95,25 @@ impl<'i> Parse<'i> for Transition<'i> {
   }
 }
 
+/// Returns whether a parsed `transition-property` or `transition` value has `none` in a list of more than
+/// one item. `none` is only valid as the whole value of `transition-property`, and a `transition` list
+/// of more than one item is invalid if any of them has `none` as its property.
+/// https://drafts.csswg.org/css-transitions-1/#transition-property-property
+/// https://drafts.csswg.org/css-transitions-1/#transition-shorthand-property
+pub(crate) fn has_none_in_list(property: &Property) -> bool {
+  fn is_none(property_id: &PropertyId) -> bool {
+    matches!(property_id, PropertyId::Custom(name) if name.as_ref().eq_ignore_ascii_case("none"))
+  }
+
+  match property {
+    Property::TransitionProperty(properties, _) => properties.len() > 1 && properties.iter().any(is_none),
+    Property::Transition(transitions, _) => {
+      transitions.len() > 1 && transitions.iter().any(|transition| is_none(&transition.property))
+    }
+    _ => false,
+  }
+}
+
 impl<'i> ToCss for Transition<'i> {
   fn to_css<W>(&self, dest: &mut Printer<W>) -> Result<(), PrinterError>
   where

@@ -12394,6 +12394,39 @@ mod tests {
       &["transition-duration"],
       &[("-1s", None), ("calc(1s - 2s)", Some("0s"))],
     );
+    // `none` is only valid as the whole value of transition-property, and in a transition list of one item.
+    property_range_test(
+      &["transition-property", "-webkit-transition-property"],
+      &[
+        ("none", Some("none")),
+        ("none, width", None),
+        ("width, none", None),
+        ("none, none", None),
+        ("None, width", None),
+      ],
+    );
+    property_range_test(
+      &["transition", "-webkit-transition"],
+      &[
+        ("none", Some("none")),
+        ("none 1s", Some("none 1s")),
+        ("none 1s, width 2s", None),
+        ("width 2s, none 1s", None),
+        ("1s, none", None),
+      ],
+    );
+    minify_test(
+      ".foo { transition-property: none; transition-duration: 1s; transition-delay: 0s; transition-timing-function: ease }",
+      ".foo{transition:none 1s}",
+    );
+    minify_test(
+      ".foo { transition-property: none, width; transition-duration: 1s; transition-delay: 0s; transition-timing-function: ease }",
+      ".foo{transition-property:none, width;transition-duration:1s;transition-delay:0s;transition-timing-function:ease}",
+    );
+    minify_test(
+      ".foo { transition-property: none, none }",
+      ".foo{transition-property:none, none}",
+    );
     use crate::values::time::Time;
 
     for (source, expected) in [
