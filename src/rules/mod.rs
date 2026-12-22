@@ -609,8 +609,7 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
     let mut has_layers = false;
     let mut property_rules = HashMap::new();
     let mut font_feature_values_rules = Vec::new();
-    let mut style_rules =
-      HashMap::with_capacity_and_hasher(self.0.len(), BuildHasherDefault::<PrecomputedHasher>::default());
+    let mut style_rules = StyleRulesTracker::with_capacity(self.0.len(), context.css_modules);
     let mut rules = Vec::new();
     for mut rule in self.0.drain(..) {
       match &mut rule {
@@ -790,6 +789,7 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
                 if let (CssRule::Style(last), CssRule::Style(prev)) = (&mut b[0], &mut a[len - 2]) {
                   if merge_style_rules(last, prev, context) {
                     // If we were able to merge the last rule into the previous one, remove the last.
+                    style_rules.cascade_pop(len - 1, len - 2);
                     rules.pop();
                     continue;
                   }
@@ -847,28 +847,38 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
           if !merged && !style.is_empty() {
             let source_index = style.loc.source_index;
             let has_no_rules = style.rules.0.is_empty();
+            // Compute the dedup key before pushing `rule`, which moves it.
+            let key = if has_no_rules {
+              Some(style_rules.key(style))
+            } else {
+              None
+            };
             let idx = rules.len();
             rules.push(rule);
 
             // Check if this rule is a duplicate of an earlier rule, meaning it has
             // the same selectors and defines the same properties. If so, remove the
             // earlier rule because this one completely overrides it.
-            if has_no_rules {
-              // SAFETY: StyleRuleKeys never live beyond this method.
-              let key = StyleRuleKey::new(unsafe { &*(&rules as *const _) }, idx);
+            if let Some(key) = key {
+              // The previous rule can no longer be merged into, so index it first.
+              style_rules.settle(&rules);
               if idx > 0 {
-                if let Some(i) = style_rules.remove(&key) {
-                  if let CssRule::Style(other) = &rules[i] {
-                    // Don't remove the rule if this is a CSS module and the other rule came from a different file.
-                    if !context.css_modules || source_index == other.loc.source_index {
-                      // Only mark the rule as ignored so we don't need to change all of the indices.
-                      rules[i] = CssRule::Ignored;
-                    }
-                  }
+                let new_rule = match &rules[idx] {
+                  CssRule::Style(s) => s,
+                  _ => unreachable!(),
+                };
+                // Don't dedup against a CSS-module rule from a different source file.
+                // Such rules are stored under different keys, so this only filters
+                // out hash collisions.
+                let css_modules = context.css_modules;
+                for i in style_rules.take_duplicates(&rules[..idx], key, new_rule, |other| {
+                  !css_modules || source_index == other.loc.source_index
+                }) {
+                  // Only mark the rule as ignored so we don't need to change all of the indices.
+                  rules[i] = CssRule::Ignored;
                 }
               }
-
-              style_rules.insert(key, idx);
+              style_rules.push(idx);
             }
           }
 
@@ -1192,51 +1202,120 @@ impl Hasher for PrecomputedHasher {
   }
 }
 
-/// A key to a StyleRule meant for use in a HashMap for quickly detecting duplicates.
-/// It stores a reference to a list and an index so it can access items without cloning
-/// even when the list is reallocated. A hash is also pre-computed for fast lookups.
-#[derive(Clone)]
-pub(crate) struct StyleRuleKey<'a, 'i, R> {
-  list: &'a Vec<CssRule<'i, R>>,
-  index: usize,
-  hash: u64,
+/// Index of style rules for deduplication.
+///
+/// Rules are stored under a key (`hash_key()`, plus the source file with CSS modules) that
+/// only narrows the search. A lookup checks every rule stored under the new rule's key with
+/// `is_duplicate` against the live rule and removes all of the matches, so which rules are
+/// removed never depends on hash values or collisions.
+///
+/// An indexed rule must not change, or it would be stored under a stale key.
+/// `merge_style_rules` only mutates the last rule (or, in the cascade loop, the rule that
+/// becomes last after a pop), so the most recently pushed rule stays pending, and it's
+/// hashed and indexed only once the next rule is pushed. When the cascade loop merges into
+/// an indexed rule, that rule is un-indexed and becomes pending again.
+struct StyleRulesTracker {
+  /// Key -> the indexed rules stored under it, in index order.
+  buckets: HashMap<u64, SmallVec<[usize; 1]>, BuildHasherDefault<PrecomputedHasher>>,
+  /// By rule index: the key an indexed rule is stored under.
+  keys: Vec<Option<u64>>,
+  /// The most recently pushed dedup-eligible rule, not indexed yet.
+  pending: Option<usize>,
+  css_modules: bool,
 }
 
-impl<'a, 'i, R> StyleRuleKey<'a, 'i, R> {
-  fn new(list: &'a Vec<CssRule<'i, R>>, index: usize) -> Self {
-    let rule = match &list[index] {
-      CssRule::Style(style) => style,
-      _ => unreachable!(),
-    };
-
+impl StyleRulesTracker {
+  fn with_capacity(cap: usize, css_modules: bool) -> Self {
     Self {
-      list,
-      index,
-      hash: rule.hash_key(),
+      buckets: HashMap::with_capacity_and_hasher(cap, BuildHasherDefault::default()),
+      keys: Vec::with_capacity(cap),
+      pending: None,
+      css_modules,
     }
   }
-}
 
-impl<'a, 'i, R> PartialEq for StyleRuleKey<'a, 'i, R> {
-  fn eq(&self, other: &Self) -> bool {
-    let rule = match self.list.get(self.index) {
-      Some(CssRule::Style(style)) => style,
-      _ => return false,
-    };
-
-    let other_rule = match other.list.get(other.index) {
-      Some(CssRule::Style(style)) => style,
-      _ => return false,
-    };
-
-    rule.is_duplicate(other_rule)
+  /// With CSS modules, rules from different files never dedup against each
+  /// other, so keep them under different keys.
+  fn key<T>(&self, rule: &StyleRule<'_, T>) -> u64 {
+    let h = rule.hash_key();
+    if self.css_modules {
+      h ^ (rule.loc.source_index as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    } else {
+      h
+    }
   }
-}
 
-impl<'a, 'i, R> Eq for StyleRuleKey<'a, 'i, R> {}
+  /// A dedup-eligible rule was pushed at `idx`.
+  fn push(&mut self, idx: usize) {
+    debug_assert!(self.pending.is_none());
+    self.pending = Some(idx);
+  }
 
-impl<'a, 'i, R> std::hash::Hash for StyleRuleKey<'a, 'i, R> {
-  fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-    state.write_u64(self.hash);
+  /// Index the pending rule. Call this before a lookup: the rule being looked up comes
+  /// after the pending rule, so nothing can be merged into the pending rule anymore.
+  fn settle<T>(&mut self, rules: &[CssRule<'_, T>]) {
+    if let Some(idx) = self.pending.take() {
+      if let CssRule::Style(rule) = &rules[idx] {
+        let key = self.key(rule);
+        self.buckets.entry(key).or_default().push(idx);
+        if self.keys.len() <= idx {
+          self.keys.resize(idx + 1, None);
+        }
+        self.keys[idx] = Some(key);
+      }
+    }
+  }
+
+  /// The cascade loop merged the last rule, `rules[last]`, into `rules[prev]` and is about
+  /// to pop it. `rules[prev]` becomes the last rule and can be merged into again.
+  fn cascade_pop(&mut self, last: usize, prev: usize) {
+    debug_assert!(
+      self.keys.get(last).map_or(true, Option::is_none),
+      "the last rule is never indexed"
+    );
+    if self.pending == Some(last) {
+      self.pending = None;
+    }
+    if let Some(key) = self.keys.get_mut(prev).and_then(Option::take) {
+      let bucket = self.buckets.get_mut(&key).expect("indexed rule has a bucket");
+      // No rule after `prev` is indexed, so it's the newest entry in its bucket.
+      debug_assert_eq!(bucket.last(), Some(&prev));
+      bucket.pop();
+      if bucket.is_empty() {
+        self.buckets.remove(&key);
+      }
+      debug_assert!(self.pending.is_none());
+      self.pending = Some(prev);
+    }
+  }
+
+  /// Un-index every indexed rule that `rule` (just pushed after `rules`) duplicates and
+  /// that `is_removable` accepts, and return their indices. The caller replaces them
+  /// with `Ignored`.
+  fn take_duplicates<'i, T>(
+    &mut self,
+    rules: &[CssRule<'i, T>],
+    key: u64,
+    rule: &StyleRule<'i, T>,
+    is_removable: impl Fn(&StyleRule<'i, T>) -> bool,
+  ) -> SmallVec<[usize; 1]> {
+    debug_assert!(self.pending.is_none());
+    let mut removed = SmallVec::new();
+    if let Some(bucket) = self.buckets.get_mut(&key) {
+      bucket.retain(|i| match &rules[*i] {
+        CssRule::Style(other) if rule.is_duplicate(other) && is_removable(other) => {
+          removed.push(*i);
+          false
+        }
+        _ => true,
+      });
+      if bucket.is_empty() {
+        self.buckets.remove(&key);
+      }
+    }
+    for &i in &removed {
+      self.keys[i] = None;
+    }
+    removed
   }
 }

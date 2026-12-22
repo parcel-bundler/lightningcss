@@ -2268,4 +2268,56 @@ mod tests {
     "#}
     );
   }
+
+  /// In a CSS-module bundle, a rule must not be deduped against a rule from
+  /// another file, but a same-file duplicate behind that rule must still be
+  /// found and removed instead of being emitted twice.
+  ///
+  /// Setup: each file has a `body` rule with the same property (`color`) but
+  /// different values, so `merge_style_rules` can't combine them across
+  /// files (different declarations defeat the `decl_eq` selector-merge
+  /// branch, and the CSS-modules cross-file gate defeats the `sel_eq`
+  /// declarations-merge branch). A `.x` rule between the two `a.css` `body`
+  /// rules breaks adjacency so `merge_style_rules` doesn't combine them
+  /// either, leaving them to dedup: the later `a.css` rule has to remove the
+  /// earlier one and leave the `b.css` rule alone.
+  #[test]
+  fn test_css_module_dedup_skips_cross_file_candidate() {
+    let (code, _) = bundle_css_module(
+      TestProvider {
+        map: fs! {
+          "/a.css": r#"
+          @import "b.css";
+          body { color: red }
+          .x { padding: 0 }
+          body { color: red }
+        "#,
+          "/b.css": r#"
+          body { color: blue }
+        "#
+        },
+      },
+      "/a.css",
+      None,
+    );
+    // Expected: b.css's body survives (cross-file, can't be deduped against
+    // a.css). Within a.css, the duplicate `body { color: red }` collapses
+    // to a single rule.
+    assert_eq!(
+      code,
+      indoc! { r#"
+      body {
+        color: #00f;
+      }
+
+      ._6lixEq_x {
+        padding: 0;
+      }
+
+      body {
+        color: red;
+      }
+    "#}
+    );
+  }
 }
