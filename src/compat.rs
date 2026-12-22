@@ -99,6 +99,7 @@ pub enum Feature {
   HypotFunction,
   IcUnit,
   ImageSet,
+  ImageSetType,
   InOutOfRange,
   IndeterminatePseudo,
   IsSelector,
@@ -2809,6 +2810,51 @@ impl Feature {
         }
         if let Some(version) = browsers.android {
           if version < 263168 {
+            return false;
+          }
+        }
+        if browsers.ie.is_some() {
+          return false;
+        }
+      }
+      Feature::ImageSetType => {
+        if let Some(version) = browsers.chrome {
+          if version < 7405568 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.edge {
+          if version < 7405568 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.firefox {
+          if version < 5832704 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.opera {
+          if version < 4980736 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.safari {
+          if version < 1114112 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.ios_saf {
+          if version < 1114112 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.samsung {
+          if version < 1507328 {
+            return false;
+          }
+        }
+        if let Some(version) = browsers.android {
+          if version < 7405568 {
             return false;
           }
         }
