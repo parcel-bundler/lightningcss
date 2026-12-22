@@ -3392,7 +3392,37 @@ where
   clipped
 }
 
-fn parse_color_mix<'i, 't>(input: &mut Parser<'i, 't>) -> Result<CssColor, ParseError<'i, ParserError<'i>>> {
+// A mix that depends on currentColor or a system color is valid even when we can't interpolate it.
+pub(super) fn parse_unresolved_color<'i, 't>(
+  input: &mut Parser<'i, 't>,
+) -> Result<(), ParseError<'i, ParserError<'i>>> {
+  let state = input.state();
+  if let Ok(name) = input.expect_function() {
+    if name.eq_ignore_ascii_case("color-mix") {
+      return input.parse_nested_block(|input| {
+        let (_, _, _, p1, _, p2) = parse_color_mix_components(input, parse_unresolved_color)?;
+        if !(0.0..=1.0).contains(&p1) || !(0.0..=1.0).contains(&p2) {
+          return Err(input.new_custom_error(ParserError::InvalidValue));
+        }
+        Ok(())
+      });
+    }
+    if name.eq_ignore_ascii_case("light-dark") {
+      return input.parse_nested_block(|input| {
+        parse_unresolved_color(input)?;
+        input.expect_comma()?;
+        parse_unresolved_color(input)
+      });
+    }
+  }
+  input.reset(&state);
+  CssColor::parse(input).map(|_| ())
+}
+
+fn parse_color_mix_components<'i, 't, C>(
+  input: &mut Parser<'i, 't>,
+  parse_color: impl Fn(&mut Parser<'i, 't>) -> Result<C, ParseError<'i, ParserError<'i>>>,
+) -> Result<(ColorSpaceName, HueInterpolationMethod, C, f32, C, f32), ParseError<'i, ParserError<'i>>> {
   input.expect_ident_matching("in")?;
   let method = ColorSpaceName::parse(input)?;
 
@@ -3413,14 +3443,14 @@ fn parse_color_mix<'i, 't>(input: &mut Parser<'i, 't>) -> Result<CssColor, Parse
   input.expect_comma()?;
 
   let first_percent = input.try_parse(|input| input.expect_percentage());
-  let first_color = CssColor::parse(input)?;
+  let first_color = parse_color(input)?;
   let first_percent = first_percent
     .or_else(|_| input.try_parse(|input| input.expect_percentage()))
     .ok();
   input.expect_comma()?;
 
   let second_percent = input.try_parse(|input| input.expect_percentage());
-  let second_color = CssColor::parse(input)?;
+  let second_color = parse_color(input)?;
   let second_percent = second_percent
     .or_else(|_| input.try_parse(|input| input.expect_percentage()))
     .ok();
@@ -3438,6 +3468,12 @@ fn parse_color_mix<'i, 't>(input: &mut Parser<'i, 't>) -> Result<CssColor, Parse
     return Err(input.new_custom_error(ParserError::InvalidValue));
   }
 
+  Ok((method, hue_method, first_color, p1, second_color, p2))
+}
+
+fn parse_color_mix<'i, 't>(input: &mut Parser<'i, 't>) -> Result<CssColor, ParseError<'i, ParserError<'i>>> {
+  let (method, hue_method, first_color, p1, second_color, p2) =
+    parse_color_mix_components(input, CssColor::parse)?;
   match method {
     ColorSpaceName::SRGB => first_color.interpolate::<SRGB>(p1, &second_color, p2, hue_method),
     ColorSpaceName::SRGBLinear => first_color.interpolate::<SRGBLinear>(p1, &second_color, p2, hue_method),
