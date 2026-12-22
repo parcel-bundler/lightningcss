@@ -326,6 +326,15 @@ enum_property! {
   }
 }
 
+impl GenericFontFamily {
+  /// Whether this is a CSS-wide keyword or `default`, which are not valid family names. A CSS-wide
+  /// keyword can only be the whole value of `font-family`, never a part of the `font` shorthand.
+  fn is_reserved(&self) -> bool {
+    use GenericFontFamily::*;
+    matches!(self, Initial | Inherit | Unset | Default | Revert | RevertLayer)
+  }
+}
+
 impl IsCompatible for GenericFontFamily {
   fn is_compatible(&self, browsers: crate::targets::Browsers) -> bool {
     use GenericFontFamily::*;
@@ -742,6 +751,10 @@ impl<'i> Parse<'i> for Font<'i> {
     };
 
     let family = input.parse_comma_separated(FontFamily::parse)?;
+    if has_reserved_family(&family) {
+      return Err(input.new_custom_error(ParserError::InvalidDeclaration));
+    }
+
     Ok(Font {
       family,
       size,
@@ -853,7 +866,13 @@ impl<'i> PropertyHandler<'i> for FontHandler<'i> {
     }
 
     match property {
-      FontFamily(val) => property!(family, val),
+      FontFamily(val) => {
+        // `inherit` etc. cannot be merged into the `font` shorthand, so keep it as a separate declaration.
+        if has_reserved_family(val) && self.has_all_longhands() {
+          self.flush(dest, context);
+        }
+        property!(family, val)
+      }
       FontSize(val) => property!(size, val),
       FontStyle(val) => property!(style, val),
       FontWeight(val) => property!(weight, val),
@@ -905,12 +924,24 @@ impl<'i> PropertyHandler<'i> for FontHandler<'i> {
 }
 
 impl<'i> FontHandler<'i> {
+  fn has_all_longhands(&self) -> bool {
+    self.family.is_some()
+      && self.size.is_some()
+      && self.style.is_some()
+      && self.weight.is_some()
+      && self.stretch.is_some()
+      && self.line_height.is_some()
+      && self.variant_caps.is_some()
+  }
+
   fn flush(&mut self, decls: &mut DeclarationList<'i>, context: &mut PropertyHandlerContext<'i, '_>) {
     if !self.has_any {
       return;
     }
 
     self.has_any = false;
+    let is_shorthand =
+      self.has_all_longhands() && !self.family.as_ref().map_or(false, |family| has_reserved_family(family));
 
     macro_rules! push {
       ($prop: ident, $val: expr) => {
@@ -948,14 +979,7 @@ impl<'i> FontHandler<'i> {
       }
     }
 
-    if family.is_some()
-      && size.is_some()
-      && style.is_some()
-      && weight.is_some()
-      && stretch.is_some()
-      && line_height.is_some()
-      && variant_caps.is_some()
-    {
+    if is_shorthand {
       let caps = variant_caps.unwrap();
       push!(
         Font,
@@ -1047,6 +1071,11 @@ fn compatible_font_family(mut family: Option<Vec<FontFamily>>, is_supported: boo
   }
 
   return family;
+}
+
+#[inline]
+fn has_reserved_family(family: &[FontFamily]) -> bool {
+  family.iter().any(|f| matches!(f, FontFamily::Generic(g) if g.is_reserved()))
 }
 
 #[inline]
