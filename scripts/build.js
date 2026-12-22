@@ -11,6 +11,10 @@ async function build() {
     setupMacBuild();
   }
 
+  if (process.argv.includes('--profile')) {
+    return require('./build-profiled')(process.env.RUST_TARGET);
+  }
+
   await new Promise((resolve, reject) => {
     let args = ['build', '--platform', '--cargo-cwd', 'node'];
     if (release) {
