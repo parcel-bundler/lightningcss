@@ -254,6 +254,9 @@ impl LinearGradient {
     {
       input.expect_comma()?;
       direction
+    } else if vendor_prefix != VendorPrefix::None {
+      // The legacy syntax names the side the gradient starts from.
+      LineDirection::Vertical(VerticalPositionKeyword::Top)
     } else {
       LineDirection::Vertical(VerticalPositionKeyword::Bottom)
     };
@@ -277,12 +280,20 @@ impl LinearGradient {
     };
 
     // We can omit `to bottom` or `180deg` because it is the default.
-    if angle == 180.0 {
+    // In the legacy prefixed syntax, this is `top` or `270deg`.
+    let is_default = if is_prefixed {
+      self.direction == LineDirection::Vertical(VerticalPositionKeyword::Top) || angle == 270.0
+    } else {
+      angle == 180.0
+    };
+
+    if is_default {
       serialize_items(&self.items, dest)
 
     // If we have `to top` or `0deg`, and all of the positions and hints are percentages,
     // we can flip the gradient the other direction and omit the direction.
-    } else if angle == 0.0
+    } else if !is_prefixed
+      && angle == 0.0
       && dest.minify
       && self.items.iter().all(|item| {
         matches!(
@@ -318,13 +329,8 @@ impl LinearGradient {
         .collect();
       serialize_items(&items, dest)
     } else {
-      if self.direction != LineDirection::Vertical(VerticalPositionKeyword::Bottom)
-        && self.direction != LineDirection::Angle(Angle::Deg(180.0))
-      {
-        self.direction.to_css(dest, is_prefixed)?;
-        dest.delim(',', false)?;
-      }
-
+      self.direction.to_css(dest, is_prefixed)?;
+      dest.delim(',', false)?;
       serialize_items(&self.items, dest)
     }
   }
@@ -505,7 +511,7 @@ impl LineDirection {
     match self {
       LineDirection::Angle(angle) => angle.to_css(dest),
       LineDirection::Horizontal(k) => {
-        if dest.minify {
+        if dest.minify && !is_prefixed {
           match k {
             HorizontalPositionKeyword::Left => dest.write_str("270deg"),
             HorizontalPositionKeyword::Right => dest.write_str("90deg"),
@@ -518,7 +524,7 @@ impl LineDirection {
         }
       }
       LineDirection::Vertical(k) => {
-        if dest.minify {
+        if dest.minify && !is_prefixed {
           match k {
             VerticalPositionKeyword::Top => dest.write_str("0deg"),
             VerticalPositionKeyword::Bottom => dest.write_str("180deg"),
@@ -542,7 +548,7 @@ impl LineDirection {
   }
 }
 
-/// Converts a standard gradient direction to its legacy vendor-prefixed form.
+/// Converts a standard gradient direction to its legacy vendor-prefixed form, or the other way around.
 ///
 /// Inverts keyword-based directions (e.g., `to bottom` → `top`) for compatibility
 /// with legacy prefixed syntaxes.
@@ -596,7 +602,7 @@ fn convert_to_legacy_direction(direction: &LineDirection) -> LineDirection {
 
 fn convert_to_legacy_degree(degree: f32) -> f32 {
   // Add 90 degrees
-  let n = (450.0 - degree).abs() % 360.0;
+  let n = (450.0 - degree).rem_euclid(360.0);
   // Round the number to 3 decimal places
   (n * 1000.0).round() / 1000.0
 }
@@ -1419,8 +1425,14 @@ impl WebKitGradient {
   pub fn from_standard(gradient: &Gradient) -> Result<WebKitGradient, ()> {
     match gradient {
       Gradient::Linear(linear) => {
+        let direction = if linear.vendor_prefix != VendorPrefix::None {
+          convert_to_legacy_direction(&linear.direction)
+        } else {
+          linear.direction.clone()
+        };
+
         // Convert from line direction to a from and to point, if possible.
-        let (from, to) = match &linear.direction {
+        let (from, to) = match &direction {
           LineDirection::Horizontal(horizontal) => match horizontal {
             HorizontalPositionKeyword::Left => ((1.0, 0.0), (0.0, 0.0)),
             HorizontalPositionKeyword::Right => ((0.0, 0.0), (1.0, 0.0)),

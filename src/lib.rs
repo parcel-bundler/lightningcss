@@ -2715,7 +2715,7 @@ mod tests {
       indoc! {r#"
       .foo {
         -webkit-border-image: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff)) 60;
-        -webkit-border-image: -webkit-linear-gradient(top, #ff0b0c, #766eff) 60;
+        -webkit-border-image: -webkit-linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) 60;
       }
@@ -2736,8 +2736,8 @@ mod tests {
       indoc! {r#"
       .foo {
         -webkit-border-image: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff)) 60;
-        -webkit-border-image: -webkit-linear-gradient(top, #ff0b0c, #766eff) 60;
-        -moz-border-image: -moz-linear-gradient(top, #ff0b0c, #766eff) 60;
+        -webkit-border-image: -webkit-linear-gradient(#ff0b0c, #766eff) 60;
+        -moz-border-image: -moz-linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) 60;
       }
@@ -2758,8 +2758,8 @@ mod tests {
     "#,
       indoc! {r#"
       .foo {
-        border-image: -webkit-linear-gradient(top, #ff0b0c, #766eff) 60;
-        border-image: -moz-linear-gradient(top, #ff0b0c, #766eff) 60;
+        border-image: -webkit-linear-gradient(#ff0b0c, #766eff) 60;
+        border-image: -moz-linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(#ff0b0c, #766eff) 60;
         border-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) 60;
       }
@@ -2780,7 +2780,7 @@ mod tests {
     "#,
       indoc! {r#"
       .foo {
-        border-image-source: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+        border-image-source: -webkit-linear-gradient(#ff0b0c, #766eff);
         border-image-source: linear-gradient(#ff0b0c, #766eff);
         border-image-source: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
       }
@@ -14981,7 +14981,7 @@ mod tests {
     );
     minify_test(
       ".foo { background: -webkit-linear-gradient(bottom, yellow, blue); }",
-      ".foo{background:-webkit-linear-gradient(#ff0,#00f)}",
+      ".foo{background:-webkit-linear-gradient(bottom,#ff0,#00f)}",
     );
     minify_test(
       ".foo { background: -webkit-linear-gradient(top right, red, white, blue) }",
@@ -14993,7 +14993,7 @@ mod tests {
     );
     minify_test(
       ".foo { background: -moz-linear-gradient(bottom, yellow, blue); }",
-      ".foo{background:-moz-linear-gradient(#ff0,#00f)}",
+      ".foo{background:-moz-linear-gradient(bottom,#ff0,#00f)}",
     );
     minify_test(
       ".foo { background: -moz-linear-gradient(top right, red, white, blue) }",
@@ -15005,7 +15005,7 @@ mod tests {
     );
     minify_test(
       ".foo { background: -o-linear-gradient(bottom, yellow, blue); }",
-      ".foo{background:-o-linear-gradient(#ff0,#00f)}",
+      ".foo{background:-o-linear-gradient(bottom,#ff0,#00f)}",
     );
     minify_test(
       ".foo { background: -o-linear-gradient(top right, red, white, blue) }",
@@ -15248,7 +15248,7 @@ mod tests {
       indoc! {r#"
       .foo {
         background-image: -webkit-gradient(linear, 0 0, 0 100%, from(red), to(#00f));
-        background-image: -webkit-linear-gradient(top, red, #00f);
+        background-image: -webkit-linear-gradient(red, #00f);
         background-image: linear-gradient(red, #00f);
       }
       "#},
@@ -15284,7 +15284,7 @@ mod tests {
       indoc! {r#"
       .foo {
         background-image: -webkit-gradient(linear, 0 100%, 0 0, from(red), to(#00f));
-        background-image: -webkit-linear-gradient(red, #00f);
+        background-image: -webkit-linear-gradient(bottom, red, #00f);
         background-image: linear-gradient(to top, red, #00f);
       }
       "#},
@@ -15390,7 +15390,7 @@ mod tests {
       "#,
       indoc! {r#"
       .foo {
-        background-image: -webkit-linear-gradient(top, red, #00f);
+        background-image: -webkit-linear-gradient(red, #00f);
         background-image: linear-gradient(red, #00f);
       }
       "#},
@@ -15514,9 +15514,9 @@ mod tests {
       indoc! {r#"
       .foo {
         background: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0), to(red)), url("bg.jpg");
-        background: -webkit-radial-gradient(red, #00f), -webkit-linear-gradient(top, #ff0, red), url("bg.jpg");
-        background: -moz-radial-gradient(red, #00f), -moz-linear-gradient(top, #ff0, red), url("bg.jpg");
-        background: -o-radial-gradient(red, #00f), -o-linear-gradient(top, #ff0, red), url("bg.jpg");
+        background: -webkit-radial-gradient(red, #00f), -webkit-linear-gradient(#ff0, red), url("bg.jpg");
+        background: -moz-radial-gradient(red, #00f), -moz-linear-gradient(#ff0, red), url("bg.jpg");
+        background: -o-radial-gradient(red, #00f), -o-linear-gradient(#ff0, red), url("bg.jpg");
         background: radial-gradient(red, #00f), linear-gradient(#ff0, red), url("bg.jpg");
       }
       "#},
@@ -15596,7 +15596,7 @@ mod tests {
       ".foo { background: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) }",
       indoc! { r#"
         .foo {
-          background: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          background: -webkit-linear-gradient(#ff0b0c, #766eff);
           background: linear-gradient(#ff0b0c, #766eff);
           background: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
         }
@@ -15612,7 +15612,7 @@ mod tests {
       indoc! { r#"
         .foo {
           background: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff));
-          background: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          background: -webkit-linear-gradient(#ff0b0c, #766eff);
           background: linear-gradient(#ff0b0c, #766eff);
           background: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
         }
@@ -15683,7 +15683,7 @@ mod tests {
       ".foo { background-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) }",
       indoc! { r#"
         .foo {
-          background-image: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          background-image: -webkit-linear-gradient(#ff0b0c, #766eff);
           background-image: linear-gradient(#ff0b0c, #766eff);
           background-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
         }
@@ -15699,7 +15699,7 @@ mod tests {
       indoc! { r#"
         .foo {
           background-image: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff));
-          background-image: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          background-image: -webkit-linear-gradient(#ff0b0c, #766eff);
           background-image: linear-gradient(#ff0b0c, #766eff);
           background-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
         }
@@ -15934,14 +15934,14 @@ mod tests {
 
         b {
           background-image: -webkit-gradient(linear, 0 0, 0 100%, from(#000), to(#fff)), -webkit-gradient(linear, 0 0, 0 100%, from(#fff), to(#000));
-          background-image: -webkit-linear-gradient(top, #000, #fff), -webkit-linear-gradient(top, #fff, #000);
-          background-image: -o-linear-gradient(top, #000, #fff), -o-linear-gradient(top, #fff, #000);
+          background-image: -webkit-linear-gradient(#000, #fff), -webkit-linear-gradient(#fff, #000);
+          background-image: -o-linear-gradient(#000, #fff), -o-linear-gradient(#fff, #000);
           background-image: linear-gradient(#000, #fff), linear-gradient(#fff, #000);
         }
 
         strong {
-          background: -webkit-linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .8) 20px, #000 30px, #000) no-repeat;
-          background: -o-linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .8) 20px, #000 30px, #000) no-repeat;
+          background: -webkit-linear-gradient(bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .8) 20px, #000 30px, #000) no-repeat;
+          background: -o-linear-gradient(bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .8) 20px, #000 30px, #000) no-repeat;
           background: linear-gradient(to top, rgba(0, 0, 0, 0), rgba(0, 0, 0, .8) 20px, #000 30px, #000) no-repeat;
         }
 
@@ -15955,8 +15955,8 @@ mod tests {
 
         .simple1 {
           background: -webkit-gradient(linear, 0 0, 0 100%, from(#000), to(#fff));
-          background: -webkit-linear-gradient(top, #000, #fff);
-          background: -o-linear-gradient(top, #000, #fff);
+          background: -webkit-linear-gradient(#000, #fff);
+          background: -o-linear-gradient(#000, #fff);
           background: linear-gradient(#000, #fff);
         }
 
@@ -15986,7 +15986,7 @@ mod tests {
         }
 
         .silent {
-          background: -webkit-gradient(linear, 100% 100%, 0 0, from(#000), to(#fff));
+          background: -webkit-gradient(linear, 0 0, 100% 100%, from(#000), to(#fff));
           background: -webkit-linear-gradient(top left, #000, #fff);
         }
 
@@ -15998,38 +15998,38 @@ mod tests {
 
         .second {
           background: red -webkit-gradient(linear, 0 0, 0 100%, from(red), to(#00f));
-          background: red -webkit-linear-gradient(top, red, #00f);
-          background: red -o-linear-gradient(top, red, #00f);
+          background: red -webkit-linear-gradient(red, #00f);
+          background: red -o-linear-gradient(red, #00f);
           background: red linear-gradient(red, #00f);
           background: url("logo.png"), linear-gradient(#fff, #000);
         }
 
         .px {
-          background: -webkit-linear-gradient(top, #000 0, #fff 100px);
-          background: -o-linear-gradient(top, #000 0, #fff 100px);
+          background: -webkit-linear-gradient(#000 0, #fff 100px);
+          background: -o-linear-gradient(#000 0, #fff 100px);
           background: linear-gradient(#000 0, #fff 100px);
         }
 
         .list {
           list-style-image: -webkit-gradient(linear, 0 0, 0 100%, from(#fff), to(#000));
-          list-style-image: -webkit-linear-gradient(top, #fff, #000);
-          list-style-image: -o-linear-gradient(top, #fff, #000);
+          list-style-image: -webkit-linear-gradient(#fff, #000);
+          list-style-image: -o-linear-gradient(#fff, #000);
           list-style-image: linear-gradient(#fff, #000);
         }
 
         .mask {
           -webkit-mask: -webkit-gradient(linear, 0 0, 0 100%, from(#fff), to(#000));
-          -webkit-mask: -webkit-linear-gradient(top, #fff, #000);
-          -webkit-mask: -o-linear-gradient(top, #fff, #000);
-          mask: -o-linear-gradient(top, #fff, #000);
+          -webkit-mask: -webkit-linear-gradient(#fff, #000);
+          -webkit-mask: -o-linear-gradient(#fff, #000);
+          mask: -o-linear-gradient(#fff, #000);
           -webkit-mask: linear-gradient(#fff, #000);
           mask: linear-gradient(#fff, #000);
         }
 
         .newline {
           background-image: -webkit-gradient(linear, 0 0, 0 100%, from(#fff), to(#000)), -webkit-gradient(linear, 0 0, 0 100%, from(#000), to(#fff));
-          background-image: -webkit-linear-gradient(top, #fff, #000), -webkit-linear-gradient(top, #000, #fff);
-          background-image: -o-linear-gradient(top, #fff, #000), -o-linear-gradient(top, #000, #fff);
+          background-image: -webkit-linear-gradient(#fff, #000), -webkit-linear-gradient(#000, #fff);
+          background-image: -o-linear-gradient(#fff, #000), -o-linear-gradient(#000, #fff);
           background-image: linear-gradient(#fff, #000), linear-gradient(#000, #fff);
         }
 
@@ -16062,8 +16062,8 @@ mod tests {
         }
 
         .norm {
-          background: -webkit-linear-gradient(#fff, #000);
-          background: -o-linear-gradient(#fff, #000);
+          background: -webkit-linear-gradient(180deg, #fff, #000);
+          background: -o-linear-gradient(180deg, #fff, #000);
           background: linear-gradient(-90deg, #fff, #000);
         }
 
@@ -16085,8 +16085,8 @@ mod tests {
 
         .no-div {
           background: -webkit-gradient(linear, 0 0, 0 100%, from(#000));
-          background: -webkit-linear-gradient(top, #000);
-          background: -o-linear-gradient(top, #000);
+          background: -webkit-linear-gradient(#000);
+          background: -o-linear-gradient(#000);
           background: linear-gradient(#000);
         }
 
@@ -16156,6 +16156,143 @@ mod tests {
         ..Browsers::default()
       },
     );
+  }
+
+  #[test]
+  fn test_prefixed_linear_gradients() {
+    // Prefixed gradients use the 2011 syntax: keywords name the side the gradient starts from,
+    // 0deg points to the right, 90deg points up, and the default is `top`.
+    // https://www.w3.org/TR/2011/WD-css3-images-20110217/#linear-gradients
+    for prefix in ["-webkit-", "-moz-", "-o-"] {
+      for (args, minified) in [
+        ("red, blue", "red,#00f"),
+        ("top, red, blue", "red,#00f"),
+        ("bottom, red, blue", "bottom,red,#00f"),
+        ("left, red, blue", "left,red,#00f"),
+        ("right, red, blue", "right,red,#00f"),
+        ("top left, red, blue", "top left,red,#00f"),
+        ("right bottom, red, blue", "bottom right,red,#00f"),
+        ("0, red, blue", "0deg,red,#00f"),
+        ("0deg, red, blue", "0deg,red,#00f"),
+        ("45deg, red, blue", "45deg,red,#00f"),
+        ("90deg, red, blue", "90deg,red,#00f"),
+        ("180deg, red, blue", "180deg,red,#00f"),
+        ("270deg, red, blue", "red,#00f"),
+        ("-180deg, red, blue", "-180deg,red,#00f"),
+        ("0turn, red, blue", "0turn,red,#00f"),
+        (".25turn, red, blue", ".25turn,red,#00f"),
+        (".5turn, red, blue", ".5turn,red,#00f"),
+        (".75turn, red, blue", "red,#00f"),
+        ("0rad, red, blue", "0deg,red,#00f"),
+        ("3.14159rad, red, blue", "180deg,red,#00f"),
+        ("top, red 20%, blue 60%", "red 20%,#00f 60%"),
+        ("bottom, red 20%, blue 60%", "bottom,red 20%,#00f 60%"),
+        ("bottom, red 5px, blue 25px", "bottom,red 5px,#00f 25px"),
+      ] {
+        for function in ["linear-gradient", "repeating-linear-gradient"] {
+          for property in ["background", "-webkit-mask-image"] {
+            minify_test(
+              &format!(".foo {{ {property}: {prefix}{function}({args}) }}"),
+              &format!(".foo{{{property}:{prefix}{function}({minified})}}"),
+            );
+          }
+        }
+      }
+
+      for (args, expected) in [
+        ("red, blue", "red, #00f"),
+        ("top, red, blue", "red, #00f"),
+        ("bottom, red, blue", "bottom, red, #00f"),
+        ("left, red, blue", "left, red, #00f"),
+        ("0deg, red, blue", "0deg, red, #00f"),
+        ("180deg, red, blue", "180deg, red, #00f"),
+        ("270deg, red, blue", "red, #00f"),
+      ] {
+        test(
+          &format!(".foo {{ background: {prefix}linear-gradient({args}) }}"),
+          &format!(".foo {{\n  background: {prefix}linear-gradient({expected});\n}}\n"),
+        );
+      }
+    }
+
+    // The unprefixed syntax is not affected.
+    for (args, minified) in [
+      ("red, blue", "red,#00f"),
+      ("to bottom, red, blue", "red,#00f"),
+      ("to top, red, blue", "#00f,red"),
+      ("to left, red, blue", "270deg,red,#00f"),
+      ("to right, red, blue", "90deg,red,#00f"),
+      ("0deg, red, blue", "#00f,red"),
+      ("180deg, red, blue", "red,#00f"),
+      ("270deg, red, blue", "270deg,red,#00f"),
+    ] {
+      minify_test(
+        &format!(".foo {{ background: linear-gradient({args}) }}"),
+        &format!(".foo{{background:linear-gradient({minified})}}"),
+      );
+    }
+
+    // No direction means `top`, not `bottom`.
+    minify_test(
+      ".foo { background: -webkit-linear-gradient(red, blue) } .bar { background: -webkit-linear-gradient(top, red, blue) }",
+      ".foo,.bar{background:-webkit-linear-gradient(red,#00f)}",
+    );
+    minify_test(
+      ".foo { background: -webkit-linear-gradient(red, blue) } .bar { background: -webkit-linear-gradient(bottom, red, blue) }",
+      ".foo{background:-webkit-linear-gradient(red,#00f)}.bar{background:-webkit-linear-gradient(bottom,red,#00f)}",
+    );
+
+    // Prefixes that are added for old browsers.
+    for (direction, prefixed, unprefixed) in [
+      ("to bottom", "red,#00f", "red,#00f"),
+      ("to top", "bottom,red,#00f", "#00f,red"),
+      ("to left", "right,red,#00f", "270deg,red,#00f"),
+      ("to right", "left,red,#00f", "90deg,red,#00f"),
+      ("to top left", "bottom right,red,#00f", "to top left,red,#00f"),
+      ("0deg", "90deg,red,#00f", "#00f,red"),
+      ("45deg", "45deg,red,#00f", "45deg,red,#00f"),
+      ("90deg", "0deg,red,#00f", "90deg,red,#00f"),
+      ("180deg", "red,#00f", "red,#00f"),
+      ("270deg", "180deg,red,#00f", "270deg,red,#00f"),
+      ("540deg", "red,#00f", "540deg,red,#00f"),
+    ] {
+      minify_test_with_options_and_browsers(
+        &format!(".foo {{ background: linear-gradient({direction}, red, blue) }}"),
+        &format!(
+          ".foo{{background:-webkit-linear-gradient({prefixed});background:linear-gradient({unprefixed})}}"
+        ),
+        ParserOptions::default(),
+        Some(Browsers {
+          chrome: Some(20 << 16),
+          ..Browsers::default()
+        }),
+      );
+    }
+
+    // -webkit-gradient() fallbacks that are generated from a prefixed gradient.
+    for (args, points, minified) in [
+      ("red, blue", "0 0,0 100%", "red,#00f"),
+      ("top, red, blue", "0 0,0 100%", "red,#00f"),
+      ("bottom, red, blue", "0 100%,0 0", "bottom,red,#00f"),
+      ("left, red, blue", "0 0,100% 0", "left,red,#00f"),
+      ("right, red, blue", "100% 0,0 0", "right,red,#00f"),
+      ("top left, red, blue", "0 0,100% 100%", "top left,red,#00f"),
+      ("0deg, red, blue", "0 0,100% 0", "0deg,red,#00f"),
+      ("180deg, red, blue", "100% 0,0 0", "180deg,red,#00f"),
+      ("540deg, red, blue", "100% 0,0 0", "540deg,red,#00f"),
+    ] {
+      minify_test_with_options_and_browsers(
+        &format!(".foo {{ background: -webkit-linear-gradient({args}) }}"),
+        &format!(
+          ".foo{{background:-webkit-gradient(linear,{points},from(red),to(#00f));background:-webkit-linear-gradient({minified})}}"
+        ),
+        ParserOptions::default(),
+        Some(Browsers {
+          chrome: Some(8 << 16),
+          ..Browsers::default()
+        }),
+      );
+    }
   }
 
   #[test]
@@ -19708,7 +19845,7 @@ mod tests {
       indoc! { r#"
         .foo {
           list-style-image: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff));
-          list-style-image: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          list-style-image: -webkit-linear-gradient(#ff0b0c, #766eff);
           list-style-image: linear-gradient(#ff0b0c, #766eff);
           list-style-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
         }
@@ -29897,7 +30034,7 @@ mod tests {
       indoc! { r#"
         .foo {
           -webkit-mask-image: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff));
-          -webkit-mask-image: -webkit-linear-gradient(top, #ff0b0c, #766eff);
+          -webkit-mask-image: -webkit-linear-gradient(#ff0b0c, #766eff);
           -webkit-mask-image: linear-gradient(#ff0b0c, #766eff);
           mask-image: linear-gradient(#ff0b0c, #766eff);
           -webkit-mask-image: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364));
@@ -29959,7 +30096,7 @@ mod tests {
       indoc! { r#"
         .foo {
           -webkit-mask: -webkit-gradient(linear, 0 0, 0 100%, from(#ff0b0c), to(#766eff)) 40px 20px;
-          -webkit-mask: -webkit-linear-gradient(top, #ff0b0c, #766eff) 40px 20px;
+          -webkit-mask: -webkit-linear-gradient(#ff0b0c, #766eff) 40px 20px;
           -webkit-mask: linear-gradient(#ff0b0c, #766eff) 40px 20px;
           mask: linear-gradient(#ff0b0c, #766eff) 40px 20px;
           -webkit-mask: linear-gradient(lch(56.208% 136.76 46.312), lch(51% 135.366 301.364)) 40px 20px;
