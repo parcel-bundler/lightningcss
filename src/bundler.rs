@@ -316,6 +316,7 @@ where
       .collect();
 
     let mut stylesheet = StyleSheet::new(sources, CssRuleList(rules), self.options.clone());
+    stylesheet.is_bundled = true;
 
     if self.source_map.is_some() {
       stylesheet.inline_source_maps = self
@@ -477,14 +478,18 @@ where
       // Otherwise, the printer needs this source registered as a fallback for generated mappings.
       let url = stylesheet.source_map_url(0).cloned();
       let parsed = stylesheet.source_map(0);
-      if parsed.is_none() {
+      let source_content = if parsed.is_none() {
         let mut source_map = source_map.lock().unwrap();
         let source_index = source_map.add_source(filename);
         let _ = source_map.set_source_content(source_index as usize, code);
-      }
+        None
+      } else {
+        Some(code.to_owned())
+      };
       inline_source_map = Some(crate::stylesheet::CachedSourceMap {
         url,
         source_map: parsed,
+        source_content,
       });
     }
 

@@ -192,6 +192,7 @@ fn registers_source_when_inline_map_is_removed_before_printing() {
 
   let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
   assert_eq!(map.get_source(source_index).unwrap(), "entry.css");
+  assert_eq!(map.get_source_content(source_index).unwrap(), css);
 }
 
 #[cfg(feature = "serde")]
@@ -220,4 +221,67 @@ fn preserves_source_index_remapping_after_serde_roundtrip() {
   let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
   assert_ne!(source_index, existing_index);
   assert_eq!(map.get_source(source_index).unwrap(), "entry.css");
+}
+
+#[test]
+fn preserves_explicit_source_index_for_stylesheet_new() {
+  let parsed = StyleSheet::parse(
+    ".entry { color: red }",
+    ParserOptions {
+      filename: "/temporary.css".into(),
+      source_index: 0,
+      ..ParserOptions::default()
+    },
+  )
+  .unwrap();
+  let stylesheet = StyleSheet::new(vec!["/temporary.css".into()], parsed.rules, ParserOptions::default());
+
+  let mut map = SourceMap::new("/");
+  let explicit_index = map.add_source("/other.css");
+  let filename_index = map.add_source("/temporary.css");
+  assert_eq!(explicit_index, 0);
+  assert_eq!(filename_index, 1);
+
+  stylesheet
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(source_index, explicit_index);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn preserves_explicit_source_index_after_serde_roundtrip() {
+  let stylesheet = StyleSheet::parse(
+    ".entry { color: red }",
+    ParserOptions {
+      filename: "/temporary.css".into(),
+      source_index: 0,
+      ..ParserOptions::default()
+    },
+  )
+  .unwrap();
+
+  let serialized = serde_json::to_string(&stylesheet).unwrap();
+  let deserialized: StyleSheet = serde_json::from_str(&serialized).unwrap();
+
+  let mut map = SourceMap::new("/");
+  let explicit_index = map.add_source("/other.css");
+  let filename_index = map.add_source("/temporary.css");
+  assert_eq!(explicit_index, 0);
+  assert_eq!(filename_index, 1);
+
+  deserialized
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(source_index, explicit_index);
 }

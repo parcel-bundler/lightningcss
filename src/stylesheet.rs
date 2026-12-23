@@ -89,10 +89,11 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub sources: Vec<String>,
   /// The source map URL extracted from the original style sheet.
   pub source_map_urls: Vec<Option<String>>,
-  /// Whether this style sheet was parsed directly via `StyleSheet::parse*` (rather than bundled or deserialized).
+  /// Whether this style sheet was produced by `Bundler`.
   #[cfg(feature = "sourcemap")]
-  #[cfg_attr(feature = "serde", serde(skip))]
-  pub(crate) is_direct_parse: bool,
+  #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "std::ops::Not::not"))]
+  #[cfg_attr(feature = "jsonschema", schemars(skip))]
+  pub(crate) is_bundled: bool,
   /// Pre-parsed inline source maps populated during bundling to avoid re-parsing them in `to_css`.
   #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
@@ -113,6 +114,7 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
 pub(crate) struct CachedSourceMap {
   pub(crate) url: Option<String>,
   pub(crate) source_map: Option<SourceMap>,
+  pub(crate) source_content: Option<String>,
 }
 
 #[cfg(all(feature = "sourcemap", feature = "into_owned"))]
@@ -169,7 +171,7 @@ where
       sources,
       source_map_urls: Vec::new(),
       #[cfg(feature = "sourcemap")]
-      is_direct_parse: false,
+      is_bundled: false,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       license_comments: Vec::new(),
@@ -241,7 +243,7 @@ where
       sources: vec![options.filename.clone()],
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
       #[cfg(feature = "sourcemap")]
-      is_direct_parse: true,
+      is_bundled: false,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       content_hashes,
@@ -321,7 +323,7 @@ where
 
     #[cfg(feature = "sourcemap")]
     if let Some(source_map) = &printer.source_map {
-      if !self.is_direct_parse {
+      if self.is_bundled {
         let mut source_indices = HashMap::with_capacity(source_map.get_sources().len());
         for (index, source) in source_map.get_sources().iter().enumerate() {
           source_indices.entry(source.as_str()).or_insert(index as u32);
@@ -333,6 +335,11 @@ where
             let normalized = parcel_sourcemap::utils::make_relative_path(&source_map.project_root, source);
             source_indices.get(normalized.as_str()).copied()
           })
+          .collect();
+        printer.source_contents = self
+          .inline_source_maps
+          .iter()
+          .map(|cached| cached.source_content.as_deref())
           .collect();
       }
       printer.source_maps = self

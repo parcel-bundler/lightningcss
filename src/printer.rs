@@ -74,6 +74,8 @@ pub struct Printer<'a, 'c, W> {
   pub(crate) source_maps: Vec<Option<SourceMap>>,
   #[cfg(feature = "sourcemap")]
   pub(crate) source_map_source_indices: Vec<Option<u32>>,
+  #[cfg(feature = "sourcemap")]
+  pub(crate) source_contents: Vec<Option<&'c str>>,
   pub(crate) loc: Location,
   indent: u8,
   line: u32,
@@ -103,6 +105,8 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
       source_maps: Vec::new(),
       #[cfg(feature = "sourcemap")]
       source_map_source_indices: Vec::new(),
+      #[cfg(feature = "sourcemap")]
+      source_contents: Vec::new(),
       loc: Location {
         source_index: 0,
         line: 0,
@@ -288,6 +292,9 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
           None => match self.sources.and_then(|sources| sources.get(loc.source_index as usize)) {
             Some(source) if !source.is_empty() => {
               let source_index = map.add_source(source);
+              if let Some(Some(content)) = self.source_contents.get(loc.source_index as usize) {
+                let _ = map.set_source_content(source_index as usize, content);
+              }
               *slot = Some(source_index);
               source_index
             }
