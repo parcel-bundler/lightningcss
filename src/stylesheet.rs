@@ -89,10 +89,10 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub sources: Vec<String>,
   /// The source map URL extracted from the original style sheet.
   pub source_map_urls: Vec<Option<String>>,
-  /// Whether this style sheet was produced by `Bundler`.
+  /// Whether this style sheet was parsed directly via `StyleSheet::parse*` (rather than bundled or deserialized).
   #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
-  pub(crate) is_bundled: bool,
+  pub(crate) is_direct_parse: bool,
   /// Pre-parsed inline source maps populated during bundling to avoid re-parsing them in `to_css`.
   #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
@@ -169,7 +169,7 @@ where
       sources,
       source_map_urls: Vec::new(),
       #[cfg(feature = "sourcemap")]
-      is_bundled: false,
+      is_direct_parse: false,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       license_comments: Vec::new(),
@@ -241,7 +241,7 @@ where
       sources: vec![options.filename.clone()],
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
       #[cfg(feature = "sourcemap")]
-      is_bundled: false,
+      is_direct_parse: true,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       content_hashes,
@@ -321,7 +321,7 @@ where
 
     #[cfg(feature = "sourcemap")]
     if let Some(source_map) = &printer.source_map {
-      if self.is_bundled {
+      if !self.is_direct_parse {
         let mut source_indices = HashMap::with_capacity(source_map.get_sources().len());
         for (index, source) in source_map.get_sources().iter().enumerate() {
           source_indices.entry(source.as_str()).or_insert(index as u32);

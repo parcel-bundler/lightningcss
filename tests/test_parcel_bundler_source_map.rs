@@ -155,3 +155,69 @@ fn preserves_explicit_source_index_for_direct_parse() {
   let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
   assert_eq!(source_index, explicit_index);
 }
+
+#[test]
+fn registers_source_when_inline_map_is_removed_before_printing() {
+  let mut inline_map = SourceMap::new("/");
+  let scss_source = inline_map.add_source("/entry.scss");
+  inline_map
+    .set_source_content(scss_source as usize, ".entry { color: red }")
+    .unwrap();
+  inline_map.add_mapping(
+    0,
+    0,
+    Some(parcel_sourcemap::OriginalLocation {
+      original_line: 0,
+      original_column: 0,
+      source: scss_source,
+      name: None,
+    }),
+  );
+  let data_url = inline_map.to_data_url(None).unwrap().replacen("data:", "DATA:", 1);
+  let css: &'static str = Box::leak(format!(".entry {{ color: red }}\n/*# sourceMappingURL={data_url} */").into_boxed_str());
+  let fs = SingleFile(css);
+
+  let mut map = SourceMap::new("/");
+  let mut bundler = Bundler::new(&fs, Some(&mut map), ParserOptions::default());
+  let mut stylesheet = bundler.bundle(Path::new("/entry.css")).unwrap();
+  assert!(map.get_sources().is_empty());
+
+  stylesheet.source_map_urls[0] = None;
+  stylesheet
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(map.get_source(source_index).unwrap(), "entry.css");
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn preserves_source_index_remapping_after_serde_roundtrip() {
+  let css = ".entry { color: red }";
+  let fs = SingleFile(css);
+
+  let mut map = SourceMap::new("/");
+  let existing_index = map.add_source("/existing.css");
+  map.set_source_content(existing_index as usize, ".existing {}").unwrap();
+
+  let mut bundler = Bundler::new(&fs, Some(&mut map), ParserOptions::default());
+  let stylesheet = bundler.bundle(Path::new("/entry.css")).unwrap();
+
+  let serialized = serde_json::to_string(&stylesheet).unwrap();
+  let deserialized: StyleSheet = serde_json::from_str(&serialized).unwrap();
+
+  deserialized
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_ne!(source_index, existing_index);
+  assert_eq!(map.get_source(source_index).unwrap(), "entry.css");
+}

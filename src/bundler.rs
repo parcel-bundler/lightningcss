@@ -316,7 +316,6 @@ where
       .collect();
 
     let mut stylesheet = StyleSheet::new(sources, CssRuleList(rules), self.options.clone());
-    stylesheet.is_bundled = true;
 
     if self.source_map.is_some() {
       stylesheet.inline_source_maps = self

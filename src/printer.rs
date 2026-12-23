@@ -253,12 +253,7 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
       let mut original = OriginalLocation {
         original_line: loc.line,
         original_column: loc.column - 1,
-        source: self
-          .source_map_source_indices
-          .get(loc.source_index as usize)
-          .copied()
-          .flatten()
-          .unwrap_or(loc.source_index),
+        source: loc.source_index,
         name: None,
       };
 
@@ -287,6 +282,18 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
         if !found_mapping {
           return;
         }
+      } else if let Some(slot) = self.source_map_source_indices.get_mut(loc.source_index as usize) {
+        original.source = match *slot {
+          Some(source_index) => source_index,
+          None => match self.sources.and_then(|sources| sources.get(loc.source_index as usize)) {
+            Some(source) if !source.is_empty() => {
+              let source_index = map.add_source(source);
+              *slot = Some(source_index);
+              source_index
+            }
+            _ => loc.source_index,
+          },
+        };
       }
 
       map.add_mapping(self.line, self.col, Some(original))
