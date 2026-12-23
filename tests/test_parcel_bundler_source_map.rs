@@ -2,7 +2,7 @@
 
 use lightningcss::{
   bundler::{Bundler, ResolveResult, SourceProvider},
-  stylesheet::{ParserOptions, PrinterOptions},
+  stylesheet::{ParserOptions, PrinterOptions, StyleSheet},
 };
 use parcel_sourcemap::SourceMap;
 use std::{io, path::Path};
@@ -88,4 +88,70 @@ fn resolves_source_indices_against_the_print_source_map() {
   assert_eq!(source_index, entry_index);
   assert_ne!(source_index, print_only_index);
   assert_eq!(print_map.get_source(source_index).unwrap(), "entry.css");
+}
+
+#[test]
+fn respects_mutated_source_map_urls_after_bundling() {
+  let css = ".entry { color: red }";
+  let fs = SingleFile(css);
+
+  let mut map = SourceMap::new("/");
+  let mut bundler = Bundler::new(&fs, Some(&mut map), ParserOptions::default());
+  let mut stylesheet = bundler.bundle(Path::new("/entry.css")).unwrap();
+
+  let mut edited_map = SourceMap::new("/");
+  let edited_source = edited_map.add_source("/edited.scss");
+  edited_map
+    .set_source_content(edited_source as usize, ".edited { color: red }")
+    .unwrap();
+  edited_map.add_mapping(
+    0,
+    0,
+    Some(parcel_sourcemap::OriginalLocation {
+      original_line: 0,
+      original_column: 0,
+      source: edited_source,
+      name: None,
+    }),
+  );
+  stylesheet.source_map_urls[0] = Some(edited_map.to_data_url(None).unwrap());
+
+  stylesheet
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(map.get_source(source_index).unwrap(), "edited.scss");
+}
+
+#[test]
+fn preserves_explicit_source_index_for_direct_parse() {
+  let stylesheet = StyleSheet::parse(
+    ".entry { color: red }",
+    ParserOptions {
+      filename: "/temporary.css".into(),
+      source_index: 0,
+      ..ParserOptions::default()
+    },
+  )
+  .unwrap();
+
+  let mut map = SourceMap::new("/");
+  let explicit_index = map.add_source("/other.css");
+  let filename_index = map.add_source("/temporary.css");
+  assert_eq!(explicit_index, 0);
+  assert_eq!(filename_index, 1);
+
+  stylesheet
+    .to_css(PrinterOptions {
+      source_map: Some(&mut map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(source_index, explicit_index);
 }

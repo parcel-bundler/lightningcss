@@ -79,7 +79,7 @@ enum AtRuleParserValue<'a, T> {
 
 struct BundleStyleSheet<'i, T> {
   stylesheet: Option<StyleSheet<'i, T>>,
-  inline_source_map: Option<SourceMap>,
+  inline_source_map: Option<crate::stylesheet::CachedSourceMap>,
   dependencies: Vec<Dependency>,
   css_modules_deps: Vec<u32>,
   parent_source_index: u32,
@@ -316,6 +316,7 @@ where
       .collect();
 
     let mut stylesheet = StyleSheet::new(sources, CssRuleList(rules), self.options.clone());
+    stylesheet.is_bundled = true;
 
     if self.source_map.is_some() {
       stylesheet.inline_source_maps = self
@@ -323,7 +324,7 @@ where
         .get_mut()
         .unwrap()
         .iter_mut()
-        .map(|s| crate::stylesheet::CachedSourceMap(s.inline_source_map.take()))
+        .map(|s| s.inline_source_map.take().unwrap_or_default())
         .collect();
     }
 
@@ -475,12 +476,17 @@ where
     if let Some(source_map) = &self.source_map {
       // Only omit the CSS source when the input source map can actually be read.
       // Otherwise, the printer needs this source registered as a fallback for generated mappings.
-      inline_source_map = stylesheet.source_map(0);
-      if inline_source_map.is_none() {
+      let url = stylesheet.source_map_url(0).cloned();
+      let parsed = stylesheet.source_map(0);
+      if parsed.is_none() {
         let mut source_map = source_map.lock().unwrap();
         let source_index = source_map.add_source(filename);
         let _ = source_map.set_source_content(source_index as usize, code);
       }
+      inline_source_map = Some(crate::stylesheet::CachedSourceMap {
+        url,
+        source_map: parsed,
+      });
     }
 
     // Collect and load dependencies for this stylesheet in parallel.

@@ -89,6 +89,10 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub sources: Vec<String>,
   /// The source map URL extracted from the original style sheet.
   pub source_map_urls: Vec<Option<String>>,
+  /// Whether this style sheet was produced by `Bundler`.
+  #[cfg(feature = "sourcemap")]
+  #[cfg_attr(feature = "serde", serde(skip))]
+  pub(crate) is_bundled: bool,
   /// Pre-parsed inline source maps populated during bundling to avoid re-parsing them in `to_css`.
   #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
@@ -106,7 +110,10 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
 
 #[cfg(feature = "sourcemap")]
 #[derive(Debug, Clone, Default)]
-pub(crate) struct CachedSourceMap(pub(crate) Option<SourceMap>);
+pub(crate) struct CachedSourceMap {
+  pub(crate) url: Option<String>,
+  pub(crate) source_map: Option<SourceMap>,
+}
 
 #[cfg(all(feature = "sourcemap", feature = "into_owned"))]
 impl static_self::IntoOwned<'static> for CachedSourceMap {
@@ -161,6 +168,8 @@ where
     StyleSheet {
       sources,
       source_map_urls: Vec::new(),
+      #[cfg(feature = "sourcemap")]
+      is_bundled: false,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       license_comments: Vec::new(),
@@ -231,6 +240,8 @@ where
     Ok(StyleSheet {
       sources: vec![options.filename.clone()],
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
+      #[cfg(feature = "sourcemap")]
+      is_bundled: false,
       #[cfg(feature = "sourcemap")]
       inline_source_maps: Vec::new(),
       content_hashes,
@@ -310,16 +321,33 @@ where
 
     #[cfg(feature = "sourcemap")]
     if let Some(source_map) = &printer.source_map {
-      printer.source_map_source_indices = self
+      if self.is_bundled {
+        let mut source_indices = HashMap::with_capacity(source_map.get_sources().len());
+        for (index, source) in source_map.get_sources().iter().enumerate() {
+          source_indices.entry(source.as_str()).or_insert(index as u32);
+        }
+        printer.source_map_source_indices = self
+          .sources
+          .iter()
+          .map(|source| {
+            let normalized = parcel_sourcemap::utils::make_relative_path(&source_map.project_root, source);
+            source_indices.get(normalized.as_str()).copied()
+          })
+          .collect();
+      }
+      printer.source_maps = self
         .sources
         .iter()
-        .map(|source| source_map.get_source_index(source).ok().flatten())
+        .enumerate()
+        .map(|(i, _)| {
+          if let Some(cached) = self.inline_source_maps.get(i) {
+            if cached.url.as_ref() == self.source_map_url(i) {
+              return cached.source_map.clone();
+            }
+          }
+          self.source_map(i)
+        })
         .collect();
-      printer.source_maps = if self.inline_source_maps.len() == self.sources.len() {
-        self.inline_source_maps.iter().map(|sm| sm.0.clone()).collect()
-      } else {
-        self.sources.iter().enumerate().map(|(i, _)| self.source_map(i)).collect()
-      };
     }
 
     for comment in &self.license_comments {
