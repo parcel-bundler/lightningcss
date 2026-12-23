@@ -73,7 +73,7 @@ pub struct Printer<'a, 'c, W> {
   #[cfg_attr(docsrs, doc(cfg(feature = "sourcemap")))]
   pub(crate) source_maps: Vec<Option<SourceMap>>,
   #[cfg(feature = "sourcemap")]
-  pub(crate) source_map_source_indices: &'c [Option<u32>],
+  pub(crate) source_map_source_indices: Vec<Option<u32>>,
   pub(crate) loc: Location,
   indent: u8,
   line: u32,
@@ -102,7 +102,7 @@ impl<'a, 'c, W: std::fmt::Write + Sized> Printer<'a, 'c, W> {
       #[cfg(feature = "sourcemap")]
       source_maps: Vec::new(),
       #[cfg(feature = "sourcemap")]
-      source_map_source_indices: &[],
+      source_map_source_indices: Vec::new(),
       loc: Location {
         source_index: 0,
         line: 0,

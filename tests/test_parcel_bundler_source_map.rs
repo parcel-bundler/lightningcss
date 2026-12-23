@@ -56,3 +56,36 @@ fn uses_the_output_maps_source_index() {
 fn registers_css_when_the_inline_map_is_unreadable() {
   assert_bundled_source(".entry { color: red }\n/*# sourceMappingURL=data:application/json,not-a-map */");
 }
+
+#[test]
+fn resolves_source_indices_against_the_print_source_map() {
+  let css = ".entry { color: red }";
+  let fs = SingleFile(css);
+
+  let mut bundle_map = SourceMap::new("/");
+  let existing_index = bundle_map.add_source("/existing.css");
+  bundle_map.set_source_content(existing_index as usize, ".existing {}").unwrap();
+
+  let mut bundler = Bundler::new(&fs, Some(&mut bundle_map), ParserOptions::default());
+  let stylesheet = bundler.bundle(Path::new("/entry.css")).unwrap();
+
+  let mut print_map = SourceMap::new("/");
+  let entry_index = print_map.add_source("/entry.css");
+  print_map.set_source_content(entry_index as usize, css).unwrap();
+  let print_only_index = print_map.add_source("/print-only.css");
+  print_map
+    .set_source_content(print_only_index as usize, ".print-only {}")
+    .unwrap();
+
+  stylesheet
+    .to_css(PrinterOptions {
+      source_map: Some(&mut print_map),
+      ..PrinterOptions::default()
+    })
+    .unwrap();
+
+  let source_index = print_map.find_closest_mapping(0, 0).unwrap().original.unwrap().source;
+  assert_eq!(source_index, entry_index);
+  assert_ne!(source_index, print_only_index);
+  assert_eq!(print_map.get_source(source_index).unwrap(), "entry.css");
+}

@@ -89,10 +89,10 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub sources: Vec<String>,
   /// The source map URL extracted from the original style sheet.
   pub source_map_urls: Vec<Option<String>>,
-  /// Output source map indices corresponding to the bundler's source indices.
+  /// Pre-parsed inline source maps populated during bundling to avoid re-parsing them in `to_css`.
   #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
-  pub(crate) source_map_source_indices: Vec<Option<u32>>,
+  pub(crate) inline_source_maps: Vec<CachedSourceMap>,
   /// The license comments that appeared at the start of the file.
   pub license_comments: Vec<CowArcStr<'i>>,
   /// A list of content hashes for all source files included within the style sheet.
@@ -102,6 +102,19 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   #[cfg_attr(feature = "serde", serde(skip))]
   /// The options the style sheet was originally parsed with.
   options: ParserOptions<'i>,
+}
+
+#[cfg(feature = "sourcemap")]
+#[derive(Debug, Clone, Default)]
+pub(crate) struct CachedSourceMap(pub(crate) Option<SourceMap>);
+
+#[cfg(all(feature = "sourcemap", feature = "into_owned"))]
+impl static_self::IntoOwned<'static> for CachedSourceMap {
+  type Owned = Self;
+
+  fn into_owned(self) -> Self {
+    self
+  }
 }
 
 /// Options for the `minify` function of a [StyleSheet](StyleSheet)
@@ -149,7 +162,7 @@ where
       sources,
       source_map_urls: Vec::new(),
       #[cfg(feature = "sourcemap")]
-      source_map_source_indices: Vec::new(),
+      inline_source_maps: Vec::new(),
       license_comments: Vec::new(),
       content_hashes: None,
       rules,
@@ -219,7 +232,7 @@ where
       sources: vec![options.filename.clone()],
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
       #[cfg(feature = "sourcemap")]
-      source_map_source_indices: Vec::new(),
+      inline_source_maps: Vec::new(),
       content_hashes,
       rules,
       license_comments,
@@ -296,9 +309,17 @@ where
     }
 
     #[cfg(feature = "sourcemap")]
-    if printer.source_map.is_some() {
-      printer.source_maps = self.sources.iter().enumerate().map(|(i, _)| self.source_map(i)).collect();
-      printer.source_map_source_indices = &self.source_map_source_indices;
+    if let Some(source_map) = &printer.source_map {
+      printer.source_map_source_indices = self
+        .sources
+        .iter()
+        .map(|source| source_map.get_source_index(source).ok().flatten())
+        .collect();
+      printer.source_maps = if self.inline_source_maps.len() == self.sources.len() {
+        self.inline_source_maps.iter().map(|sm| sm.0.clone()).collect()
+      } else {
+        self.sources.iter().enumerate().map(|(i, _)| self.source_map(i)).collect()
+      };
     }
 
     for comment in &self.license_comments {
