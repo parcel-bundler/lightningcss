@@ -304,6 +304,15 @@ macro_rules! define_length_units {
           )+
         }
       }
+
+      fn known_sign(&self) -> Option<f32> {
+        // Relative units may resolve to zero, e.g. 1em when the font size is zero.
+        if self.is_zero() || self.to_px().is_some() {
+          Some(self.sign())
+        } else {
+          None
+        }
+      }
     }
 
     impl Zero for LengthValue {
@@ -600,7 +609,7 @@ impl<'i> ParseNumeric<'i> for Length {
           Calc::Value(v),
         ))))));
       }
-      Ok(Calc::Number(_)) => return Err(input.new_custom_error(ParserError::InvalidValue)),
+      Ok(calc) if calc.is_number() => return Err(input.new_custom_error(ParserError::InvalidValue)),
       Ok(calc) => return Ok(Length::Calc(Box::new(calc))),
       _ => {}
     }
@@ -847,6 +856,13 @@ impl TrySign for Length {
     match self {
       Length::Value(v) => Some(v.sign()),
       Length::Calc(c) => c.try_sign(),
+    }
+  }
+
+  fn try_known_sign(&self) -> Option<f32> {
+    match self {
+      Length::Value(v) => v.known_sign(),
+      Length::Calc(_) => None,
     }
   }
 }
