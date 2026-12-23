@@ -13887,6 +13887,11 @@ mod tests {
       ".foo { animation-range: normal normal }",
       ".foo{animation-range:normal}",
     );
+    minify_test(
+      ".foo { animation-range: entry exit }",
+      ".foo{animation-range:entry exit}",
+    );
+    minify_test(".foo { animation-range: 50% exit }", ".foo{animation-range:50% exit}");
     test(
       r#"
       .foo {
