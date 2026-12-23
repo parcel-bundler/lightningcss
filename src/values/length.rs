@@ -514,6 +514,20 @@ pub(crate) fn serialize_dimension<W>(value: f32, unit: &str, dest: &mut Printer<
 where
   W: std::fmt::Write,
 {
+  if value.is_nan() {
+    if dest.in_calc {
+      dest.write_str("NaN")?;
+      dest.delim('*', true)?;
+      dest.write_char('1')?;
+      return dest.write_str(unit);
+    } else {
+      dest.write_str("calc(NaN")?;
+      dest.delim('*', true)?;
+      dest.write_char('1')?;
+      dest.write_str(unit)?;
+      return dest.write_char(')');
+    }
+  }
   use cssparser::ToCss;
   let int_value = if value.fract() == 0.0 { Some(value as i32) } else { None };
   let token = Token::Dimension {

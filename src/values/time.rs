@@ -2,6 +2,7 @@
 
 use super::angle::impl_try_from_angle;
 use super::calc::Calc;
+use super::length::serialize_dimension;
 use super::number::{CSSNumber, NumericRange};
 use crate::error::{ParserError, PrinterError};
 use crate::printer::Printer;
@@ -113,6 +114,9 @@ impl ToCss for Time {
     // anything smaller is longer
     match self {
       Time::Seconds(s) => {
+        if s.is_nan() {
+          return serialize_dimension(*s, "s", dest);
+        }
         if *s > 0.0 && *s < 0.1 {
           (*s * 1000.0).to_css(dest)?;
           dest.write_str("ms")
@@ -122,6 +126,9 @@ impl ToCss for Time {
         }
       }
       Time::Milliseconds(ms) => {
+        if ms.is_nan() {
+          return serialize_dimension(*ms, "ms", dest);
+        }
         if *ms == 0.0 || *ms >= 100.0 {
           (*ms / 1000.0).to_css(dest)?;
           dest.write_str("s")

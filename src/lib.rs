@@ -9417,6 +9417,181 @@ mod tests {
   }
 
   #[test]
+  fn test_calc_nan() {
+    // Issue #1405 reproducers: top-level NaN calculations censor to 0.
+    minify_test(".a { margin-left: calc(NaN * 1px) }", ".a{margin-left:0}");
+    minify_test(".a { width: calc(NaN * 1px) }", ".a{width:0}");
+    minify_test(
+      "@media (min-width: calc(NaN * 1px)) { .a { color: red } }",
+      "@media (width>=0){.a{color:red}}",
+    );
+    minify_test(
+      "@container (min-width: calc(NaN * 1px)) { .a { color: red } }",
+      "@container (width>=0){.a{color:red}}",
+    );
+
+    // Other value types: percentage, number, angle, time.
+    minify_test(".a { margin-left: calc(NaN * 1%) }", ".a{margin-left:0%}");
+    minify_test(".a { width: calc(NaN * 1%) }", ".a{width:0%}");
+    minify_test(".a { opacity: calc(NaN) }", ".a{opacity:0}");
+    minify_test(".a { rotate: calc(NaN * 1deg) }", ".a{rotate:0deg}");
+    minify_test(".a { transition-delay: calc(NaN * 1s) }", ".a{transition-delay:0s}");
+    minify_test(".a { margin-left: calc(NaN * 1em) }", ".a{margin-left:0}");
+
+    // Other NaN-producing operations.
+    minify_test(".a { margin-left: calc(0 * infinity * 1px) }", ".a{margin-left:0}");
+    minify_test(
+      ".a { margin-left: calc(infinity * 1px - infinity * 1px) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(".a { margin-left: calc(log(-1) * 1px) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(sqrt(-1) * 1px) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(sin(infinity) * 1px) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: rem(10px, 0px) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: mod(10px, 0px) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: round(10px, 0px) }", ".a{margin-left:0}");
+    minify_test(".a { rotate: atan2(1, NaN) }", ".a{rotate:0deg}");
+    minify_test(".a { margin-left: abs(calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: abs(calc(NaN * 1%)) }", ".a{margin-left:0%}");
+    minify_test(".a { opacity: sign(calc(NaN)) }", ".a{opacity:0}");
+    minify_test(
+      ".a { margin-left: calc(10px * sign(calc(NaN * 1px))) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(
+      ".a { margin-left: calc(10px * sign(calc(NaN * 1%))) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(".a { margin-left: hypot(calc(NaN * 1px), 10px) }", ".a{margin-left:0}");
+
+    // Nested NaN must propagate as NaN before top-level censoring (not censor inner calc to 0).
+    minify_test(".a { margin-left: calc(10px + calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: min(10px, calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: max(10px, calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(
+      ".a { margin-left: clamp(0px, calc(NaN * 1px), 10px) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(
+      ".a { margin-left: clamp(calc(NaN * 1px), 5px, 10px) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(
+      ".a { margin-left: clamp(0px, 5px, calc(NaN * 1px)) }",
+      ".a{margin-left:0}",
+    );
+    minify_test(".a { opacity: cos(calc(NaN * 1deg)) }", ".a{opacity:0}");
+    minify_test(".a { opacity: exp(calc(NaN)) }", ".a{opacity:0}");
+    minify_test(".a { rotate: atan2(-1px, calc(NaN * 1px)) }", ".a{rotate:0deg}");
+    minify_test(".a { opacity: min(1, NaN) }", ".a{opacity:0}");
+    minify_test(".a { opacity: max(1, NaN) }", ".a{opacity:0}");
+
+    // Mixed units with NaN.
+    minify_test(".a { margin-left: calc(NaN * 1px + 10em) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(NaN * 1px + 10%) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(10px + NaN * 1%) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(10px + 10% + NaN * 1em) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(NaN * (10px + 10%)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(NaN * (10% + 10px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(NaN * min(10px, 10%)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: min(10%, calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: round(calc(NaN * 1px), 10em) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: rem(10%, calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: mod(calc(NaN * 1px), 10%) }", ".a{margin-left:0}");
+
+    // Invalid mixed number+length expressions must not be silently turned into 0 or 5.10424e38.
+    minify_test(".a { margin-left: calc(1px + NaN) }", ".a{margin-left:calc(1px + NaN)}");
+    minify_test(".a { margin-left: calc(NaN + 1px) }", ".a{margin-left:calc(NaN + 1px)}");
+    minify_test(".a { margin-left: min(1px, NaN) }", ".a{margin-left:min(1px,NaN)}");
+
+    // Invalid mixed-type atan2() expressions with NaN must stay unparsed (not fold to 0deg).
+    minify_test(
+      ".a { rotate: atan2(NaN * 1px + 1deg, 1px) }",
+      ".a{rotate:atan2(NaN * 1px + 1deg, 1px)}",
+    );
+    minify_test(
+      ".a { rotate: atan2(1px + 1deg + NaN * 1px, 1px) }",
+      ".a{rotate:atan2(1px + 1deg + NaN * 1px, 1px)}",
+    );
+    minify_test(
+      ".a { rotate: atan2(min(1deg, calc(NaN * 1px)), 1px) }",
+      ".a{rotate:atan2(min(1deg, calc(NaN * 1px)), 1px)}",
+    );
+    minify_test(
+      ".a { rotate: atan2(NaN * (1px + 1deg), 1px) }",
+      ".a{rotate:atan2(NaN * (1px + 1deg), 1px)}",
+    );
+    minify_test(
+      ".a { rotate: atan2(NaN * 1px + 10%, 1px) }",
+      ".a{rotate:atan2(NaN * 1px + 10%, 1px)}",
+    );
+    // Compatible mixed-unit lengths inside atan2() with NaN still censor to 0deg.
+    minify_test(".a { rotate: atan2(NaN * 1px + 10em, 1px) }", ".a{rotate:0deg}");
+
+    // Unfoldable mixed-unit hypot keeps valid NaN*1px syntax instead of 5.10424e38px.
+    minify_test(
+      ".a { margin-left: hypot(calc(NaN * 1px), 10em) }",
+      ".a{margin-left:hypot(NaN*1px,10em)}",
+    );
+    minify_test(".a { margin-left: calc(1px - NaN) }", ".a{margin-left:calc(1px + NaN)}");
+
+    // Double-nested calc, division by NaN, and color channel calc(NaN).
+    minify_test(".a { margin-left: calc(calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(10px - calc(NaN * 1px)) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc(10px / NaN) }", ".a{margin-left:0}");
+    minify_test(".a { margin-left: calc((10px + 10%) / NaN) }", ".a{margin-left:0}");
+    minify_test(".a { color: oklab(calc(NaN) 0.1 0.2) }", ".a{color:oklab(0% .1 .2)}");
+
+    // IEEE-754 pow() identities that do not produce NaN must stay preserved.
+    minify_test(".a { margin-left: calc(pow(1, NaN) * 10px) }", ".a{margin-left:10px}");
+    minify_test(".a { margin-left: calc(pow(NaN, 0) * 10px) }", ".a{margin-left:10px}");
+
+    // Non-minified formatting.
+    test(
+      indoc! {r#"
+      .a {
+        margin-left: calc(NaN * 1px);
+        margin-right: hypot(calc(NaN * 1px), 10em);
+      }
+      "#},
+      indoc! {r#"
+      .a {
+        margin-left: 0;
+        margin-right: hypot(NaN * 1px, 10em);
+      }
+      "#},
+    );
+
+    // Direct AST serialization of NaN values emits valid calc(NaN ...) instead of 5.10424e38.
+    use crate::traits::ToCss;
+    use crate::values::angle::Angle;
+    use crate::values::length::LengthValue;
+    use crate::values::percentage::Percentage;
+    use crate::values::time::Time;
+    assert_eq!(
+      LengthValue::Px(f32::NAN).to_css_string(PrinterOptions::default()).unwrap(),
+      "calc(NaN * 1px)"
+    );
+    assert_eq!(f32::NAN.to_css_string(PrinterOptions::default()).unwrap(), "calc(NaN)");
+    assert_eq!(
+      Percentage(f32::NAN).to_css_string(PrinterOptions::default()).unwrap(),
+      "calc(NaN * 1%)"
+    );
+    assert_eq!(
+      Angle::Deg(f32::NAN).to_css_string(PrinterOptions::default()).unwrap(),
+      "calc(NaN * 1deg)"
+    );
+    assert_eq!(
+      Time::Seconds(f32::NAN).to_css_string(PrinterOptions::default()).unwrap(),
+      "calc(NaN * 1s)"
+    );
+    assert_eq!(
+      Time::Milliseconds(f32::NAN).to_css_string(PrinterOptions::default()).unwrap(),
+      "calc(NaN * 1ms)"
+    );
+  }
+
+  #[test]
   fn test_box_shadow() {
     property_range_test(
       &["box-shadow"],
