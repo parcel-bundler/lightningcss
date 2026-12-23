@@ -245,6 +245,12 @@ pub trait Sign {
   /// Returns the sign of the value.
   fn sign(&self) -> f32;
 
+  /// Returns the sign of the value, or `None` if it depends on what the value resolves to.
+  /// For example, `1em` is zero when the font size is zero.
+  fn known_sign(&self) -> Option<f32> {
+    Some(self.sign())
+  }
+
   /// Returns whether the value is positive.
   fn is_sign_positive(&self) -> bool {
     f32::is_sign_positive(self.sign())
@@ -261,6 +267,11 @@ pub trait TrySign {
   /// Returns the sign of the value, if possible.
   fn try_sign(&self) -> Option<f32>;
 
+  /// Returns the sign of the value, or `None` if it depends on what the value resolves to.
+  fn try_known_sign(&self) -> Option<f32> {
+    None
+  }
+
   /// Returns whether the value is positive. If not possible, returns false.
   fn is_sign_positive(&self) -> bool {
     self.try_sign().map_or(false, |s| f32::is_sign_positive(s))
@@ -275,6 +286,10 @@ pub trait TrySign {
 impl<T: Sign> TrySign for T {
   fn try_sign(&self) -> Option<f32> {
     Some(self.sign())
+  }
+
+  fn try_known_sign(&self) -> Option<f32> {
+    self.known_sign()
   }
 }
 

@@ -147,6 +147,11 @@ impl Sign for Percentage {
   fn sign(&self) -> f32 {
     self.0.sign()
   }
+
+  fn known_sign(&self) -> Option<f32> {
+    // Percentages may resolve to a negative or zero value depending on what they are a percentage of.
+    None
+  }
 }
 
 impl_op!(Percentage, std::ops::Rem, rem);
@@ -279,7 +284,7 @@ impl<
           MathFunction::Calc(Calc::Value(v)),
         )))));
       }
-      Ok(Calc::Number(_)) => return Err(input.new_custom_error(ParserError::InvalidValue)),
+      Ok(calc) if calc.is_number() => return Err(input.new_custom_error(ParserError::InvalidValue)),
       Ok(calc) => return Ok(DimensionPercentage::Calc(Box::new(calc))),
       _ => {}
     }
@@ -535,6 +540,14 @@ impl<D: TrySign> TrySign for DimensionPercentage<D> {
       DimensionPercentage::Dimension(d) => d.try_sign(),
       DimensionPercentage::Percentage(p) => p.try_sign(),
       DimensionPercentage::Calc(c) => c.try_sign(),
+    }
+  }
+
+  fn try_known_sign(&self) -> Option<f32> {
+    match self {
+      DimensionPercentage::Dimension(d) => d.try_known_sign(),
+      DimensionPercentage::Percentage(p) => p.try_known_sign(),
+      DimensionPercentage::Calc(_) => None,
     }
   }
 }
