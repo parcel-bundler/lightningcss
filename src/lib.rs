@@ -23114,6 +23114,14 @@ mod tests {
       ".foo{color:lch(50% 0 none)}",
     );
     minify_test(
+      ".foo { color: color-mix(in oklch, oklch(0.5 0.2 120 / 0), oklch(0.7 0.1 240 / 0)); }",
+      ".foo{color:oklch(0% 0 180/0)}",
+    );
+    minify_test(
+      ".foo { color: color-mix(in lch, lch(50 30 120 / 0), lch(70 10 240 / 0)); }",
+      ".foo{color:lch(0% 0 180/0)}",
+    );
+    minify_test(
       ".foo { color: color-mix(in xyz, rgb(82.02% 30.21% 35.02%) 75.23%, rgb(5.64% 55.94% 85.31%)); }",
       ".foo{color:color(xyz .287458 .208776 .260566)}",
     );
