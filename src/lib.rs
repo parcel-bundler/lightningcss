@@ -9329,13 +9329,41 @@ mod tests {
     minify_test(".foo { rotate: atan2(1vw, -1vw)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1, -1)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1ms, -1ms)", ".foo{rotate:135deg}");
-    minify_test(".foo { rotate: atan2(1%, -1%)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1deg, -1deg)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1cm, 1mm)", ".foo{rotate:84.2894deg}");
     minify_test(".foo { rotate: atan2(0, -1)", ".foo{rotate:180deg}");
     minify_test(".foo { rotate: atan2(-1, 1)", ".foo{rotate:-45deg}");
     // incompatible units
     minify_test(".foo { rotate: atan2(1px, -1vw)", ".foo{rotate:atan2(1px, -1vw)}");
+    // percentages don't result in a plain angle, so they are invalid here
+    minify_test(".foo { rotate: atan2(1%, -1%)", ".foo{rotate:atan2(1%, -1%)}");
+    minify_test(".foo { rotate: atan2(10px, 20%)", ".foo{rotate:atan2(10px, 20%)}");
+    minify_test(
+      ".foo { rotate: atan2(calc(10% + 5%), 20%)",
+      ".foo{rotate:atan2(calc(10% + 5%), 20%)}",
+    );
+    minify_test(".foo { rotate: atan2(sign(10%), 1)", ".foo{rotate:atan2(sign(10%), 1)}");
+    minify_test(
+      ".foo { rotate: atan2(atan2(10%, 20%), 1deg)",
+      ".foo{rotate:atan2(atan2(10%, 20%), 1deg)}",
+    );
+    minify_test(
+      ".foo { transform: rotate(atan2(10%, 20%))",
+      ".foo{transform:rotate(atan2(10%, 20%))}",
+    );
+    minify_test(
+      ".foo { filter: hue-rotate(atan2(10%, 20%))",
+      ".foo{filter:hue-rotate(atan2(10%, 20%))}",
+    );
+    minify_test(
+      ".foo { color: hsl(atan2(10%, 20%) 50% 50%)",
+      ".foo{color:hsl(atan2(10%, 20%) 50% 50%)}",
+    );
+    // valid, but relative to a width that isn't known
+    minify_test(
+      ".foo { width: calc(1px * sin(atan2(10%, 20%)))",
+      ".foo{width:calc(1px * sin(atan2(10%, 20%)))}",
+    );
     minify_test(
       ".foo { rotate: atan2(calc(1px + 1em - 1em), 2px)",
       ".foo{rotate:26.5651deg}",
