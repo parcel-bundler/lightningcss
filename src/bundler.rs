@@ -79,7 +79,6 @@ enum AtRuleParserValue<'a, T> {
 
 struct BundleStyleSheet<'i, T> {
   stylesheet: Option<StyleSheet<'i, T>>,
-  inline_source_map: Option<crate::stylesheet::CachedSourceMap>,
   dependencies: Vec<Dependency>,
   css_modules_deps: Vec<u32>,
   parent_source_index: u32,
@@ -318,16 +317,6 @@ where
     let mut stylesheet = StyleSheet::new(sources, CssRuleList(rules), self.options.clone());
     stylesheet.is_bundled = true;
 
-    if self.source_map.is_some() {
-      stylesheet.inline_source_maps = self
-        .stylesheets
-        .get_mut()
-        .unwrap()
-        .iter_mut()
-        .map(|s| s.inline_source_map.take().unwrap_or_default())
-        .collect();
-    }
-
     stylesheet.source_map_urls = self
       .stylesheets
       .get_mut()
@@ -427,7 +416,6 @@ where
 
         stylesheets.push(BundleStyleSheet {
           stylesheet: None,
-          inline_source_map: None,
           layer: rule.layer.clone(),
           media: rule.media.clone(),
           supports: rule.supports.clone(),
@@ -472,25 +460,14 @@ where
       StyleSheet::<T::AtRule>::parse_with(code, opts, at_rule_parser)?
     };
 
-    let mut inline_source_map = None;
     if let Some(source_map) = &self.source_map {
-      // Only omit the CSS source when the input source map can actually be read.
-      // Otherwise, the printer needs this source registered as a fallback for generated mappings.
-      let url = stylesheet.source_map_url(0).cloned();
-      let parsed = stylesheet.source_map(0);
-      let source_content = if parsed.is_none() {
+      // Only add source if we don't have a valid inline source map.
+      // If we do, this will be handled by the printer when remapping locations.
+      if stylesheet.source_map(0).is_none() {
         let mut source_map = source_map.lock().unwrap();
         let source_index = source_map.add_source(filename);
         let _ = source_map.set_source_content(source_index as usize, code);
-        None
-      } else {
-        Some(code.to_owned())
-      };
-      inline_source_map = Some(crate::stylesheet::CachedSourceMap {
-        url,
-        source_map: parsed,
-        source_content,
-      });
+      }
     }
 
     // Collect and load dependencies for this stylesheet in parallel.
@@ -633,7 +610,6 @@ where
 
     let entry = &mut self.stylesheets.lock().unwrap()[source_index as usize];
     entry.stylesheet = Some(stylesheet);
-    entry.inline_source_map = inline_source_map;
     entry.dependencies = dependencies?;
     entry.css_modules_deps = css_modules_deps?;
 

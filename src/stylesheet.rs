@@ -91,13 +91,8 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub source_map_urls: Vec<Option<String>>,
   /// Whether this style sheet was produced by `Bundler`.
   #[cfg(feature = "sourcemap")]
-  #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "std::ops::Not::not"))]
-  #[cfg_attr(feature = "jsonschema", schemars(skip))]
-  pub(crate) is_bundled: bool,
-  /// Pre-parsed inline source maps populated during bundling to avoid re-parsing them in `to_css`.
-  #[cfg(feature = "sourcemap")]
   #[cfg_attr(feature = "serde", serde(skip))]
-  pub(crate) inline_source_maps: Vec<CachedSourceMap>,
+  pub(crate) is_bundled: bool,
   /// The license comments that appeared at the start of the file.
   pub license_comments: Vec<CowArcStr<'i>>,
   /// A list of content hashes for all source files included within the style sheet.
@@ -107,23 +102,6 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   #[cfg_attr(feature = "serde", serde(skip))]
   /// The options the style sheet was originally parsed with.
   options: ParserOptions<'i>,
-}
-
-#[cfg(feature = "sourcemap")]
-#[derive(Debug, Clone, Default)]
-pub(crate) struct CachedSourceMap {
-  pub(crate) url: Option<String>,
-  pub(crate) source_map: Option<SourceMap>,
-  pub(crate) source_content: Option<String>,
-}
-
-#[cfg(all(feature = "sourcemap", feature = "into_owned"))]
-impl static_self::IntoOwned<'static> for CachedSourceMap {
-  type Owned = Self;
-
-  fn into_owned(self) -> Self {
-    self
-  }
 }
 
 /// Options for the `minify` function of a [StyleSheet](StyleSheet)
@@ -172,8 +150,6 @@ where
       source_map_urls: Vec::new(),
       #[cfg(feature = "sourcemap")]
       is_bundled: false,
-      #[cfg(feature = "sourcemap")]
-      inline_source_maps: Vec::new(),
       license_comments: Vec::new(),
       content_hashes: None,
       rules,
@@ -244,8 +220,6 @@ where
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
       #[cfg(feature = "sourcemap")]
       is_bundled: false,
-      #[cfg(feature = "sourcemap")]
-      inline_source_maps: Vec::new(),
       content_hashes,
       rules,
       license_comments,
@@ -336,25 +310,8 @@ where
             source_indices.get(normalized.as_str()).copied()
           })
           .collect();
-        printer.source_contents = self
-          .inline_source_maps
-          .iter()
-          .map(|cached| cached.source_content.as_deref())
-          .collect();
       }
-      printer.source_maps = self
-        .sources
-        .iter()
-        .enumerate()
-        .map(|(i, _)| {
-          if let Some(cached) = self.inline_source_maps.get(i) {
-            if cached.url.as_ref() == self.source_map_url(i) {
-              return cached.source_map.clone();
-            }
-          }
-          self.source_map(i)
-        })
-        .collect();
+      printer.source_maps = self.sources.iter().enumerate().map(|(i, _)| self.source_map(i)).collect();
     }
 
     for comment in &self.license_comments {
