@@ -169,7 +169,9 @@ npx lightningcss-cli --help
 
 ## Error recovery
 
-By default, Lightning CSS is strict, and will error when parsing an invalid rule or declaration. However, sometimes you may encounter a third party library that you can't easily modify, which unintentionally contains invalid syntax, or IE-specific hacks. In these cases, you can enable the `errorRecovery` option (or `--error-recovery` CLI flag). This will skip over invalid rules and declarations, omitting them in the output, and producing a warning instead of an error. You should also open an issue or PR to fix the issue in the library if possible.
+By default, Lightning CSS is strict, and will error when parsing an invalid rule or declaration. However, sometimes you may encounter a third party library that you can't easily modify, which unintentionally contains invalid syntax, or IE-specific hacks. In these cases, you can enable the `errorRecovery` option (or `--error-recovery` CLI flag). This skips over rules and declarations that fail parsing (such as invalid selectors or malformed declarations like `*zoom: 1;`), omitting them from the output and producing a warning instead of an error. You should also open an issue or PR to fix the issue in the library if possible.
+
+Note that `errorRecovery` does not validate every CSS property value. Some unrecognized values on known properties (such as `background-color: bananas`) are preserved as unparsed declarations without warnings to support `var()`, `env()`, and newer CSS syntax. Other invalid values (such as `all: bananas`) still error by default, or are omitted with a warning when `errorRecovery` is enabled.
 
 ## Source maps
 
