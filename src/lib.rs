@@ -21018,10 +21018,21 @@ mod tests {
     test("lab(from indianred calc(l * .8) a b)", "lab(43.1402% 45.7516 23.1557)");
     test("lch(from indianred calc(l + 10) c h)", "lch(63.9252% 51.2776 26.8448)");
     test("lch(from indianred l calc(c - 50) h)", "lch(53.9252% 1.27763 26.8448)");
-    test(
+    test("lch(from indianred l c calc(h + 180))", "lch(53.9252% 51.2776 206.845)");
+    test("oklch(from oklch(70% .1 40) l c calc(h + 180))", "oklch(70% .1 220)");
+    test("hsl(from rebeccapurple calc(h + 180) s l)", "rgb(102, 153, 51)");
+    test("hwb(from rebeccapurple calc(h + 180) w b)", "rgb(102, 153, 51)");
+    // The hue keyword is a <number>, so it cannot be combined with an <angle>.
+    for color in [
       "lch(from indianred l c calc(h + 180deg))",
-      "lch(53.9252% 51.2776 206.845)",
-    );
+      "lch(from indianred l c min(h, 10deg))",
+      "hsl(from rebeccapurple calc(h + 180deg) s l)",
+    ] {
+      minify_test(
+        &format!(".foo {{ color: {} }}", color),
+        &format!(".foo{{color:{}}}", color),
+      );
+    }
     test("lch(from orchid l 30 h)", "lch(62.7526% 30 326.969)");
     test("lch(from orchid l 30 h)", "lch(62.7526% 30 326.969)");
     test("lch(from peru calc(l * 0.8) c h)", "lch(49.8022% 54.0117 63.6804)");
@@ -21037,7 +21048,8 @@ mod tests {
     );
     test("lch(from indianred l sin(c) h)", "lch(53.9252% .84797 26.8448)");
     test("lch(from indianred l sqrt(c) h)", "lch(53.9252% 7.16084 26.8448)");
-    test("lch(from indianred l c sin(h))", "lch(53.9252% 51.2776 .451575)");
+    // Trigonometric functions take a <number> as radians.
+    test("lch(from indianred l c sin(h))", "lch(53.9252% 51.2776 .990043)");
     test("lch(from indianred calc(10% + 20%) c h)", "lch(30% 51.2776 26.8448)");
     test("lch(from indianred calc(10 + 20) c h)", "lch(30% 51.2776 26.8448)");
     test("lch(from indianred l c calc(10 + 20))", "lch(53.9252% 51.2776 30)");
