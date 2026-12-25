@@ -802,7 +802,13 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
           }
 
           // Create additional rules for logical properties, @supports overrides, and incompatible selectors.
-          let supports = context.handler_context.get_supports_rules(&style);
+          // If every selector was incompatible, this rule has no selectors left and is not output, so it
+          // must not get @supports overrides either. The incompatible selectors get their own below.
+          let supports = if style.selectors.0.is_empty() {
+            Vec::new()
+          } else {
+            context.handler_context.get_supports_rules(&style)
+          };
           let logical = context.handler_context.get_additional_rules(&style);
 
           let incompatible_rules = incompatible
