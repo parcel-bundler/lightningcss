@@ -9325,6 +9325,13 @@ mod tests {
     minify_test(".foo { rotate: atan(0)", ".foo{rotate:0deg}");
     minify_test(".foo { rotate: atan(45deg)", ".foo{rotate:atan(45deg)}"); // invalid
 
+    // NaN is still an angle
+    minify_test(".foo { rotate: atan2(asin(2), 1)", ".foo{rotate:atan2(asin(2), 1)}");
+    minify_test(".foo { rotate: atan2(acos(2), 1)", ".foo{rotate:atan2(acos(2), 1)}");
+    minify_test(".foo { rotate: atan2(atan(NaN), 1)", ".foo{rotate:atan2(atan(NaN), 1)}");
+    minify_test(".foo { width: calc(asin(2) * 1px)", ".foo{width:calc(asin(2) * 1px)}");
+    minify_test(".foo { opacity: calc(asin(2))", ".foo{opacity:calc(asin(2))}");
+
     minify_test(".foo { rotate: atan2(1px, -1px)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1vw, -1vw)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1, -1)", ".foo{rotate:135deg}");
