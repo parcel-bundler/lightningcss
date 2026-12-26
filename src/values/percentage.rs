@@ -367,36 +367,29 @@ impl<D: TryAdd<D> + Clone + Zero + TrySign + std::fmt::Debug> DimensionPercentag
       (DimensionPercentage::Percentage(a), DimensionPercentage::Percentage(b)) => {
         Some(DimensionPercentage::Percentage(Percentage(a.0 + b.0)))
       }
-      (DimensionPercentage::Calc(a), other) => match &**a {
-        Calc::Value(v) => v.add_recursive(other),
-        Calc::Sum(a, b) => {
-          if let Some(res) = DimensionPercentage::Calc(Box::new(*a.clone())).add_recursive(other) {
-            return Some(res.add(DimensionPercentage::from(*b.clone())));
-          }
+      (DimensionPercentage::Calc(a), other) => Self::add_to_calc(a, &|v| v.add_recursive(other)),
+      (other, DimensionPercentage::Calc(b)) => Self::add_to_calc(b, &|v| other.add_recursive(v)),
+      _ => None,
+    }
+  }
 
-          if let Some(res) = DimensionPercentage::Calc(Box::new(*b.clone())).add_recursive(other) {
-            return Some(DimensionPercentage::from(*a.clone()).add(res));
-          }
-
-          None
+  fn add_to_calc(
+    calc: &Calc<DimensionPercentage<D>>,
+    add_value: &dyn Fn(&DimensionPercentage<D>) -> Option<DimensionPercentage<D>>,
+  ) -> Option<DimensionPercentage<D>> {
+    match calc {
+      Calc::Value(v) => add_value(v),
+      Calc::Sum(a, b) => {
+        if let Some(res) = Self::add_to_calc(a, add_value) {
+          return Some(res.add(DimensionPercentage::from(*b.clone())));
         }
-        _ => None,
-      },
-      (other, DimensionPercentage::Calc(b)) => match &**b {
-        Calc::Value(v) => other.add_recursive(&*v),
-        Calc::Sum(a, b) => {
-          if let Some(res) = other.add_recursive(&DimensionPercentage::Calc(Box::new(*a.clone()))) {
-            return Some(res.add(DimensionPercentage::from(*b.clone())));
-          }
 
-          if let Some(res) = other.add_recursive(&DimensionPercentage::Calc(Box::new(*b.clone()))) {
-            return Some(DimensionPercentage::from(*a.clone()).add(res));
-          }
-
-          None
+        if let Some(res) = Self::add_to_calc(b, add_value) {
+          return Some(DimensionPercentage::from(*a.clone()).add(res));
         }
-        _ => None,
-      },
+
+        None
+      }
       _ => None,
     }
   }
