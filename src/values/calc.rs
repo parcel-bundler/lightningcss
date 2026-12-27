@@ -360,6 +360,10 @@ impl MathFunctionName {
   }
 }
 
+pub(crate) fn is_math_function(name: &str) -> bool {
+  MathFunctionName::from_name(name).is_some()
+}
+
 impl<
     'i,
     V: Parse<'i>

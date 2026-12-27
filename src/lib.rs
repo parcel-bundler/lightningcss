@@ -9194,7 +9194,7 @@ mod tests {
     );
     minify_test(
       ".foo { width: calc(100% - 2 (2 * var(--card-margin))); }",
-      ".foo{width:calc(100% - 2 (2 * var(--card-margin)))}",
+      ".foo{width:calc(100% - 2 (2*var(--card-margin)))}",
     );
 
     test(
@@ -9229,7 +9229,134 @@ mod tests {
     );
     minify_test(
       ".foo { width: max(calc(min(var(--x), 1px) * 2), 1px) }",
-      ".foo{width:max(calc(min(var(--x), 1px) * 2), 1px)}",
+      ".foo{width:max(calc(min(var(--x),1px)*2),1px)}",
+    );
+  }
+
+  #[test]
+  fn test_math_function_whitespace_minification() {
+    // Basic multiplication and division inside calc() with var() and env()
+    minify_test(
+      ".a { width: calc(var(--x) * 2); height: max(0px, var(--y)); }",
+      ".a{width:calc(var(--x)*2);height:max(0px,var(--y))}",
+    );
+    minify_test(".a { width: calc(var(--x) / 2); }", ".a{width:calc(var(--x)/2)}");
+    minify_test(".a { width: calc( 2 * var(--x) ); }", ".a{width:calc(2*var(--x))}");
+    minify_test(".a { width: CALC(var(--x) * 2); }", ".a{width:CALC(var(--x)*2)}");
+    minify_test(
+      ".a { width: calc(env(safe-area-inset-top) * 2); }",
+      ".a{width:calc(env(safe-area-inset-top)*2)}",
+    );
+
+    // min(), max(), clamp(), and other CSS math functions
+    minify_test(
+      ".a { width: min(100% , var(--x) * 2); }",
+      ".a{width:min(100%,var(--x)*2)}",
+    );
+    minify_test(
+      ".a { width: clamp(1rem, var(--fluid) * 2, 3rem); }",
+      ".a{width:clamp(1rem,var(--fluid)*2,3rem)}",
+    );
+    minify_test(
+      ".a { width: round(up, var(--x) * 2, 10px); }",
+      ".a{width:round(up,var(--x)*2,10px)}",
+    );
+    minify_test(
+      ".a { width: mod(var(--x), 10px); height: rem(var(--y), 5px); }",
+      ".a{width:mod(var(--x),10px);height:rem(var(--y),5px)}",
+    );
+    minify_test(
+      ".a { width: hypot(var(--a), var(--b)); height: pow(var(--x), 2); }",
+      ".a{width:hypot(var(--a),var(--b));height:pow(var(--x),2)}",
+    );
+    minify_test(
+      ".a { width: calc(sin(var(--a) * 2) * 10px); height: abs(var(--x) / 2); }",
+      ".a{width:calc(sin(var(--a)*2)*10px);height:abs(var(--x)/2)}",
+    );
+
+    // Nested parens and nested math functions
+    minify_test(
+      ".a { width: calc((var(--a) + 1px) * (var(--b) / 2)); }",
+      ".a{width:calc((var(--a) + 1px)*(var(--b)/2))}",
+    );
+    minify_test(
+      ".a { width: calc( ( var(--a) + 1px ) * ( var(--b) / 2 ) ); }",
+      ".a{width:calc((var(--a) + 1px)*(var(--b)/2))}",
+    );
+    minify_test(
+      ".a { width: calc(max(1px, var(--a)) * 2); }",
+      ".a{width:calc(max(1px,var(--a))*2)}",
+    );
+
+    // Whitespace around + and - MUST be preserved
+    minify_test(".a { width: calc(var(--x) + 2px); }", ".a{width:calc(var(--x) + 2px)}");
+    minify_test(".a { width: calc(var(--x) - 2px); }", ".a{width:calc(var(--x) - 2px)}");
+    minify_test(
+      ".a { width: calc(100% - var(--x)); }",
+      ".a{width:calc(100% - var(--x))}",
+    );
+    minify_test(
+      ".a { width: calc(var(--x) + -2px); }",
+      ".a{width:calc(var(--x) + -2px)}",
+    );
+    minify_test(
+      ".a { width: calc((var(--a)) + (var(--b))); }",
+      ".a{width:calc((var(--a)) + (var(--b)))}",
+    );
+    minify_test(".a { width: calc(var(--x) * -2); }", ".a{width:calc(var(--x)*-2)}");
+
+    // Comments inside math functions
+    minify_test(
+      ".a { width: calc(/* c */ var(--x) /* c */ * /* c */ 2 /* c */); }",
+      ".a{width:calc(var(--x)*2)}",
+    );
+    minify_test(
+      ".a { width: calc(var(--x) /* c */ + /* c */ 2px); }",
+      ".a{width:calc(var(--x) + 2px)}",
+    );
+
+    // var() fallback and custom properties containing calc()
+    minify_test(
+      ".a { width: var(--a, calc(var(--b) * 2)); }",
+      ".a{width:var(--a,calc(var(--b)*2))}",
+    );
+    minify_test(".a { --foo: calc(var(--x) * 2); }", ".a{--foo:calc(var(--x)*2)}");
+
+    // Non-math functions and custom property token lists preserve whitespace
+    minify_test(".a { --foo: var(--x) * 2; }", ".a{--foo:var(--x) * 2}");
+    minify_test(".a { --foo: 0px, var(--y); }", ".a{--foo:0px, var(--y)}");
+    minify_test(
+      ".a { --foo: custom-fn(var(--x) * 2, var(--y)); }",
+      ".a{--foo:custom-fn(var(--x) * 2, var(--y))}",
+    );
+    minify_test(
+      ".a { width: calc(attr(data-width px) * 2); }",
+      ".a{width:calc(attr(data-width px)*2)}",
+    );
+
+    // Token-gluing safety edge cases
+    minify_test(".a { width: calc(var(--x) / * 2); }", ".a{width:calc(var(--x)/ *2)}");
+    minify_test(
+      ".a { width: calc(var(--x) / /* c */ * 2); }",
+      ".a{width:calc(var(--x)/ *2)}",
+    );
+    minify_test(".a { width: calc(var(--x) / *= 2); }", ".a{width:calc(var(--x)/ *= 2)}");
+    minify_test(".a { width: calc(var(--x) * = 2); }", ".a{width:calc(var(--x)* = 2)}");
+    minify_test(".a { width: calc(var(--x) / / 2); }", ".a{width:calc(var(--x)/ /2)}");
+    minify_test(
+      ".a { width: calc(foo (var(--x) * 2)); }",
+      ".a{width:calc(foo (var(--x)*2))}",
+    );
+
+    // Non-minified output keeps existing whitespace intact
+    test(
+      ".a { width: calc(var(--x) * 2); height: max(0px, var(--y)); }",
+      indoc! {r#"
+        .a {
+          width: calc(var(--x) * 2);
+          height: max(0px, var(--y));
+        }
+      "#},
     );
   }
 
@@ -9262,19 +9389,29 @@ mod tests {
       ".foo{rotate:8.93967deg}",
     );
 
-    // With a var(), the value can't be simplified, so it is output unchanged.
-    for wrap in [&first as &dyn Fn(&str) -> String, &second, &sin, &calc] {
+    // With a var(), the value can't be simplified, so only whitespace around * and , is minified.
+    for (wrap, expected_wrap) in [
+      (
+        &first as &dyn Fn(&str) -> String,
+        &(|v: &str| format!("atan2({},1deg)", v)) as &dyn Fn(&str) -> String,
+      ),
+      (&second, &(|v: &str| format!("atan2(1deg,{})", v))),
+      (&sin, &(|v: &str| format!("atan2(sin({})*1deg,1deg)", v))),
+      (&calc, &(|v: &str| format!("atan2(calc({}*2),1deg)", v))),
+    ] {
       let value = nest("var(--x)", wrap);
+      let expected = nest("var(--x)", expected_wrap);
       minify_test(
         &format!(".foo {{ rotate: {} }}", value),
-        &format!(".foo{{rotate:{}}}", value),
+        &format!(".foo{{rotate:{}}}", expected),
       );
     }
 
     let value = nest("r", &|v: &str| format!("atan2(sin({}), g)", v));
+    let expected = nest("r", &|v: &str| format!("atan2(sin({}),g)", v));
     minify_test(
       &format!(".foo {{ color: rgb(from red calc(255 * sin({})) g b) }}", value),
-      &format!(".foo{{color:rgb(from red calc(255 * sin({})) g b)}}", value),
+      &format!(".foo{{color:rgb(from red calc(255*sin({})) g b)}}", expected),
     );
   }
 
@@ -9335,7 +9472,7 @@ mod tests {
     minify_test(".foo { rotate: atan2(0, -1)", ".foo{rotate:180deg}");
     minify_test(".foo { rotate: atan2(-1, 1)", ".foo{rotate:-45deg}");
     // incompatible units
-    minify_test(".foo { rotate: atan2(1px, -1vw)", ".foo{rotate:atan2(1px, -1vw)}");
+    minify_test(".foo { rotate: atan2(1px, -1vw)", ".foo{rotate:atan2(1px,-1vw)}");
     minify_test(
       ".foo { rotate: atan2(calc(1px + 1em - 1em), 2px)",
       ".foo{rotate:26.5651deg}",
@@ -9350,15 +9487,15 @@ mod tests {
     minify_test(".foo { rotate: atan2(sin(atan2(1, 1)), 1)", ".foo{rotate:35.2644deg}");
     minify_test(
       ".foo { rotate: atan2(1px, atan2(1px, 1px))",
-      ".foo{rotate:atan2(1px, atan2(1px, 1px))}",
+      ".foo{rotate:atan2(1px,atan2(1px,1px))}",
     );
     minify_test(
       ".foo { rotate: atan2(atan2(var(--x), 1px), 1deg)",
-      ".foo{rotate:atan2(atan2(var(--x), 1px), 1deg)}",
+      ".foo{rotate:atan2(atan2(var(--x),1px),1deg)}",
     );
     minify_test(
       ".foo { rotate: atan2(1deg, atan2(1px, var(--x)))",
-      ".foo{rotate:atan2(1deg, atan2(1px, var(--x)))}",
+      ".foo{rotate:atan2(1deg,atan2(1px,var(--x)))}",
     );
     // relative color channels are only allowed as numbers
     minify_test(".foo { color: hsl(from red atan2(s, l) s l)", ".foo{color:#f0ff00}");
@@ -9370,11 +9507,11 @@ mod tests {
     // a number can't be added to a length, even if the length cancels out
     minify_test(
       ".foo { rotate: atan2(1 + 1px - 1px, 1)",
-      ".foo{rotate:atan2(1 + 1px - 1px, 1)}",
+      ".foo{rotate:atan2(1 + 1px - 1px,1)}",
     );
     minify_test(
       ".foo { rotate: atan2(1px + 1deg, 1px)",
-      ".foo{rotate:atan2(1px + 1deg, 1px)}",
+      ".foo{rotate:atan2(1px + 1deg,1px)}",
     );
 
     minify_test(".foo { transform: rotate(acos(1)) }", ".foo{transform:rotate(0)}");
@@ -9410,10 +9547,7 @@ mod tests {
     minify_test(".foo { width: abs(1%)", ".foo{width:abs(1%)}"); // spec says percentages must be against resolved value
 
     minify_test(".foo { width: calc(10px * sign(-1vw)", ".foo{width:0}");
-    minify_test(
-      ".foo { width: calc(10px * sign(1%)",
-      ".foo{width:calc(10px * sign(1%))}",
-    );
+    minify_test(".foo { width: calc(10px * sign(1%)", ".foo{width:calc(10px*sign(1%))}");
   }
 
   #[test]
@@ -21111,7 +21245,7 @@ mod tests {
     );
     minify_test(
       ".foo{color:alpha(from green / calc(sibling-index() * 0.2))}",
-      ".foo{color:alpha(from green / calc(sibling-index() * .2))}",
+      ".foo{color:alpha(from green / calc(sibling-index()*.2))}",
     );
     minify_test(
       ".foo{color:alpha(from green / sibling-count())}",
@@ -25641,7 +25775,7 @@ mod tests {
     );
     minify_test(
       ".foo { height: calc(var(--spectrum-global-dimension-size-300) / 2);",
-      ".foo{height:calc(var(--spectrum-global-dimension-size-300) / 2)}",
+      ".foo{height:calc(var(--spectrum-global-dimension-size-300)/2)}",
     );
     minify_test(
       ".foo { color: var(--color, rgb(255, 255, 0)); }",
