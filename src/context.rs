@@ -37,9 +37,9 @@ pub(crate) struct PropertyHandlerContext<'i, 'o> {
   pub targets: Targets,
   pub is_important: bool,
   supports: Vec<SupportsEntry<'i>>,
-  ltr: Vec<Property<'i>>,
-  rtl: Vec<Property<'i>>,
-  dark: Vec<Property<'i>>,
+  ltr: DeclarationBlock<'i>,
+  rtl: DeclarationBlock<'i>,
+  dark: DeclarationBlock<'i>,
   pub context: DeclarationContext,
   pub unused_symbols: &'o HashSet<String>,
 }
@@ -50,9 +50,9 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
       targets,
       is_important: false,
       supports: Vec::new(),
-      ltr: Vec::new(),
-      rtl: Vec::new(),
-      dark: Vec::new(),
+      ltr: DeclarationBlock::new(),
+      rtl: DeclarationBlock::new(),
+      dark: DeclarationBlock::new(),
       context: DeclarationContext::None,
       unused_symbols,
     }
@@ -63,9 +63,9 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
       targets: self.targets,
       is_important: false,
       supports: Vec::new(),
-      ltr: Vec::new(),
-      rtl: Vec::new(),
-      dark: Vec::new(),
+      ltr: DeclarationBlock::new(),
+      rtl: DeclarationBlock::new(),
+      dark: DeclarationBlock::new(),
       context,
       unused_symbols: self.unused_symbols,
     }
@@ -82,12 +82,12 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
   }
 
   pub fn add_logical_rule(&mut self, ltr: Property<'i>, rtl: Property<'i>) {
-    self.ltr.push(ltr);
-    self.rtl.push(rtl);
+    push_declaration(&mut self.ltr, ltr, self.is_important);
+    push_declaration(&mut self.rtl, rtl, self.is_important);
   }
 
   pub fn add_dark_rule(&mut self, property: Property<'i>) {
-    self.dark.push(property);
+    push_declaration(&mut self.dark, property, self.is_important);
   }
 
   pub fn get_additional_rules<T>(&self, style_rule: &StyleRule<'i, T>) -> Vec<CssRule<'i, T>> {
@@ -106,10 +106,7 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
         let rule = StyleRule {
           selectors,
           vendor_prefix: VendorPrefix::None,
-          declarations: DeclarationBlock {
-            declarations: self.$decls.clone(),
-            important_declarations: vec![],
-          },
+          declarations: self.$decls.clone(),
           rules: CssRuleList(vec![]),
           loc: style_rule.loc.clone(),
         };
@@ -141,10 +138,7 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
         rules: CssRuleList(vec![CssRule::Style(StyleRule {
           selectors: style_rule.selectors.clone(),
           vendor_prefix: VendorPrefix::None,
-          declarations: DeclarationBlock {
-            declarations: self.dark.clone(),
-            important_declarations: vec![],
-          },
+          declarations: self.dark.clone(),
           rules: CssRuleList(vec![]),
           loc: style_rule.loc.clone(),
         })]),
@@ -227,8 +221,16 @@ impl<'i, 'o> PropertyHandlerContext<'i, 'o> {
 
   pub fn reset(&mut self) {
     self.supports.clear();
-    self.ltr.clear();
-    self.rtl.clear();
-    self.dark.clear();
+    self.ltr = DeclarationBlock::new();
+    self.rtl = DeclarationBlock::new();
+    self.dark = DeclarationBlock::new();
+  }
+}
+
+fn push_declaration<'i>(block: &mut DeclarationBlock<'i>, property: Property<'i>, is_important: bool) {
+  if is_important {
+    block.important_declarations.push(property);
+  } else {
+    block.declarations.push(property);
   }
 }

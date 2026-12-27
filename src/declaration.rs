@@ -256,8 +256,12 @@ impl<'i> DeclarationBlock<'i> {
     handle!(self.important_declarations, important_handler, true);
     handle!(self.declarations, handler, false);
 
+    // Handlers may add rules to the context when they are finalized as well.
+    context.is_important = false;
     handler.finalize(context);
+    context.is_important = true;
     important_handler.finalize(context);
+    context.is_important = false;
     self.important_declarations = std::mem::take(&mut important_handler.decls);
     self.declarations = std::mem::take(&mut handler.decls);
   }

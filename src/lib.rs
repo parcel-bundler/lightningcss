@@ -3550,6 +3550,32 @@ mod tests {
   }
 
   #[test]
+  fn test_logical_important() {
+    prefix_test(
+      ".foo { color: red; margin-inline-start: 2px !important; padding-inline-start: 4px }",
+      indoc! { r#"
+      .foo {
+        color: red;
+      }
+
+      .foo:not(:lang(ae, ar, arc, bcc, bqi, ckb, dv, fa, glk, he, ku, mzn, nqo, pnb, ps, sd, ug, ur, yi)) {
+        padding-left: 4px;
+        margin-left: 2px !important;
+      }
+
+      .foo:lang(ae, ar, arc, bcc, bqi, ckb, dv, fa, glk, he, ku, mzn, nqo, pnb, ps, sd, ug, ur, yi) {
+        padding-right: 4px;
+        margin-right: 2px !important;
+      }
+      "#},
+      Browsers {
+        safari: Some(12 << 16),
+        ..Browsers::default()
+      },
+    );
+  }
+
+  #[test]
   pub fn test_margin() {
     property_range_test(&["margin", "inset", "scroll-margin"], &[("-1px", Some("-1px"))]);
     test(
@@ -33371,6 +33397,27 @@ mod tests {
         --lightningcss-light: initial;
         --lightningcss-dark: ;
         color-scheme: light;
+      }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      ".foo { color-scheme: light dark !important; }",
+      indoc! { r#"
+      .foo {
+        --lightningcss-light: initial !important;
+        --lightningcss-dark:  !important;
+        color-scheme: light dark !important;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .foo {
+          --lightningcss-light:  !important;
+          --lightningcss-dark: initial !important;
+        }
       }
       "#},
       Browsers {
