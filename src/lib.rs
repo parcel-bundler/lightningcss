@@ -13400,6 +13400,14 @@ mod tests {
     minify_test(".foo { animation: none, none }", ".foo{animation:none,none}");
     minify_test(".foo { animation: \"none\" none }", ".foo{animation:\"none\"}");
     minify_test(".foo { animation: none none }", ".foo{animation:none}");
+    // A nameless shorthand still sets the other longhands, which another
+    // rule may combine with an animation-name.
+    minify_test(".foo { animation: 4.2s ease both }", ".foo{animation:4.2s both}");
+    minify_test(
+      ".foo { animation: none 2s linear infinite alternate paused }",
+      ".foo{animation:2s linear infinite alternate paused}",
+    );
+    minify_test(".foo { animation: 0s 1s }", ".foo{animation:0s 1s}");
 
     // Test animation-name + animation-fill-mode
     minify_test(
