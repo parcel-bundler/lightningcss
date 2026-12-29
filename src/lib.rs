@@ -6916,7 +6916,7 @@ mod tests {
     minify_test(".foo { font-family: inherit test; }", ".foo{font-family:inherit test}");
     minify_test(
       ".foo { font-family: 'inherit test'; }",
-      ".foo{font-family:inherit test}",
+      ".foo{font-family:\"inherit test\"}",
     );
     minify_test(".foo { font-family: revert; }", ".foo{font-family:revert}");
     minify_test(".foo { font-family: 'revert'; }", ".foo{font-family:\"revert\"}");
@@ -6934,6 +6934,133 @@ mod tests {
       ".foo{font-family:\"revert\",foo,sans-serif}",
     );
     minify_test(".foo { font-family: ''; }", ".foo{font-family:\"\"}");
+
+    // Multi-word font family names starting with generic or CSS-wide keywords must remain quoted
+    for name in [
+      "Cursive De",
+      "SERIF Pro",
+      "sans-serif Bold",
+      "System-UI Neue",
+      "Math Sans",
+      "Monospace Neon",
+      "Fantasy De",
+      "UI-Serif Test",
+      "ui-sans-serif Pro",
+      "ui-monospace Code",
+      "ui-rounded Soft",
+      "Emoji One",
+      "Fangsong Regular",
+      "Inherit De",
+      "Initial D",
+      "Default Sans",
+      "Unset Mono",
+      "Revert Pro",
+      "Revert-Layer Test",
+      "cursive",
+      "initial",
+      "unset",
+      "A  B",
+      " Foo",
+      "Foo ",
+      " ",
+      "21st Century",
+      "Hawaii 5-0",
+    ] {
+      minify_test(
+        &format!(r#"a {{ font-family: "{name}", serif; }}"#),
+        &format!(r#"a{{font-family:"{name}",serif}}"#),
+      );
+      test(
+        &format!(r#"a {{ font-family: "{name}", serif; }}"#),
+        &format!("a {{\n  font-family: \"{name}\", serif;\n}}\n"),
+      );
+      // Round-trip: re-parsing the serialized output must still parse as Property::FontFamily
+      let input = format!(r#""{name}", serif"#);
+      let serialized = Property::parse_string("font-family".into(), &input, ParserOptions::default())
+        .unwrap()
+        .value_to_css_string(PrinterOptions {
+          minify: true,
+          ..PrinterOptions::default()
+        })
+        .unwrap();
+      let original = Property::parse_string("font-family".into(), &input, ParserOptions::default()).unwrap();
+      let reparsed = Property::parse_string("font-family".into(), &serialized, ParserOptions::default()).unwrap();
+      assert!(
+        matches!(reparsed, Property::FontFamily(_)),
+        "expected Property::FontFamily for {serialized}, got {reparsed:?}"
+      );
+      assert_eq!(reparsed, original);
+    }
+
+    // Non-generic first words should still be unquoted
+    for name in ["De Cursive", "Open Sans", "Noto Serif", "Apple Color Emoji"] {
+      minify_test(
+        &format!(r#"a {{ font-family: "{name}", serif; }}"#),
+        &format!("a{{font-family:{name},serif}}"),
+      );
+      let serialized = format!("{name},serif");
+      let parsed = Property::parse_string("font-family".into(), &serialized, ParserOptions::default()).unwrap();
+      assert!(
+        matches!(parsed, Property::FontFamily(_)),
+        "expected Property::FontFamily for {name}, got {parsed:?}"
+      );
+    }
+
+    // font shorthand and at-rules with generic-prefixed family names
+    minify_test(
+      r#"a { font: 16px "Cursive De", serif; }"#,
+      r#"a{font:16px "Cursive De",serif}"#,
+    );
+    test(
+      r#"a { font: 16px "Cursive De", serif; }"#,
+      "a {\n  font: 16px \"Cursive De\", serif;\n}\n",
+    );
+    let serialized_font =
+      Property::parse_string("font".into(), r#"16px "Cursive De", serif"#, ParserOptions::default())
+        .unwrap()
+        .value_to_css_string(PrinterOptions {
+          minify: true,
+          ..PrinterOptions::default()
+        })
+        .unwrap();
+    let orig_font =
+      Property::parse_string("font".into(), r#"16px "Cursive De", serif"#, ParserOptions::default()).unwrap();
+    let reparsed_font = Property::parse_string("font".into(), &serialized_font, ParserOptions::default()).unwrap();
+    assert!(matches!(reparsed_font, Property::Font(_)));
+    assert_eq!(reparsed_font, orig_font);
+
+    minify_test(
+      r#"@font-face { font-family: "Cursive De"; src: local("Serif Pro"); }"#,
+      r#"@font-face{font-family:"Cursive De";src:local("Serif Pro")}"#,
+    );
+    test(
+      r#"@font-face { font-family: "Cursive De"; src: local("Serif Pro"); }"#,
+      "@font-face {\n  font-family: \"Cursive De\";\n  src: local(\"Serif Pro\");\n}\n",
+    );
+    let font_face_sheet = StyleSheet::parse(
+      r#"@font-face{font-family:"Cursive De";src:local("Serif Pro")}"#,
+      ParserOptions::default(),
+    )
+    .unwrap();
+    match &font_face_sheet.rules.0[0] {
+      CssRule::FontFace(rule) => {
+        use crate::properties::font::FontFamily;
+        use crate::rules::font_face::FontFaceProperty;
+        assert!(matches!(
+          rule.properties[0],
+          FontFaceProperty::FontFamily(FontFamily::FamilyName(_))
+        ));
+      }
+      other => panic!("expected FontFace rule, got {other:?}"),
+    }
+    minify_test(
+      r#"@font-palette-values --a { font-family: "Cursive De"; }"#,
+      r#"@font-palette-values --a{font-family:"Cursive De"}"#,
+    );
+    minify_test(
+      r#"@font-feature-values "Cursive De" { @styleset { nice: 1; } }"#,
+      r#"@font-feature-values "Cursive De"{@styleset{nice:1}}"#,
+    );
 
     // font-family in @font-face
     minify_test(
