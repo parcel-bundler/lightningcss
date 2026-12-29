@@ -9724,6 +9724,35 @@ mod tests {
   }
 
   #[test]
+  fn test_has_specificity() {
+    let spec = |selector: &str| {
+      let css = format!("{selector} {{ color: red }}");
+      let stylesheet = StyleSheet::parse(&css, ParserOptions::default()).unwrap();
+      match &stylesheet.rules.0[0] {
+        CssRule::Style(rule) => rule.selectors.0[0].specificity(),
+        _ => unreachable!(),
+      }
+    };
+    let s = |a: u32, b: u32, c: u32| (a << 20) | (b << 10) | c;
+
+    assert_eq!(spec(":has(svg)"), s(0, 0, 1));
+    assert_eq!(spec(":has(.foo)"), s(0, 1, 0));
+    assert_eq!(spec(":has(#bar)"), s(1, 0, 0));
+    assert_eq!(spec(".foo:has(> svg)"), s(0, 1, 1));
+    assert_eq!(spec(".foo:has(+ .bar)"), s(0, 2, 0));
+    assert_eq!(spec(".foo:has(~ #bar)"), s(1, 1, 0));
+    assert_eq!(spec(":has(> *)"), s(0, 0, 0));
+    assert_eq!(spec(":has(:scope > svg)"), s(0, 1, 1));
+    assert_eq!(spec(":has(svg, .foo, #bar)"), s(1, 0, 0));
+    assert_eq!(spec(".x:has(div, .a.b, span)"), s(0, 3, 0));
+    assert_eq!(spec(":where(:has(#bar))"), s(0, 0, 0));
+    assert_eq!(spec(":has(:where(#bar))"), s(0, 0, 0));
+    assert_eq!(spec(":has(:where(#bar), .foo)"), s(0, 1, 0));
+    assert_eq!(spec(":not(:has(> svg))"), s(0, 0, 1));
+    assert_eq!(spec(":is(div, :has(.foo))"), s(0, 1, 0));
+  }
+
+  #[test]
   fn test_media() {
     minify_test(
       "@media (min-width: 240px) { .foo { color: chartreuse }}",
@@ -11885,6 +11914,47 @@ mod tests {
         safari: Some(14 << 16),
         ..Browsers::default()
       },
+    );
+
+    // Issue #1324: :has() contributes the max specificity of its arguments,
+    // so selectors with different specificity must not be wrapped in :is().
+    let firefox_no_has = Browsers {
+      chrome: Some(111 << 16),
+      edge: Some(111 << 16),
+      firefox: Some(114 << 16),
+      safari: Some((16 << 16) | (4 << 8)),
+      ..Browsers::default()
+    };
+    minify_test_with_options_and_browsers(
+      r#".flex-col,[flex-col=""],.has-\[\>svg\]\:flex-col:has(>svg){flex-direction:column}@media (min-width:640px){.sm\:flex-row{flex-direction:row}}"#,
+      r#".flex-col,[flex-col=""]{flex-direction:column}.has-\[\>svg\]\:flex-col:has(>svg){flex-direction:column}@media (width>=640px){.sm\:flex-row{flex-direction:row}}"#,
+      ParserOptions::default(),
+      Some(firefox_no_has),
+    );
+    minify_test_with_options_and_browsers(
+      r#".flex-col,[flex-col=""]{flex-direction:column}.has-\[\>svg\]\:flex-col:has(>svg){flex-direction:column}@media (min-width:640px){.sm\:flex-row{flex-direction:row}}"#,
+      r#".flex-col,[flex-col=""]{flex-direction:column}.has-\[\>svg\]\:flex-col:has(>svg){flex-direction:column}@media (width>=640px){.sm\:flex-row{flex-direction:row}}"#,
+      ParserOptions::default(),
+      Some(firefox_no_has),
+    );
+    // Equal specificity with :has() can still be wrapped in :is().
+    minify_test_with_options_and_browsers(
+      r#".a:has(> svg), .b span { flex-direction: column }"#,
+      r#":is(.a:has(>svg),.b span){flex-direction:column}"#,
+      ParserOptions::default(),
+      Some(firefox_no_has),
+    );
+    minify_test_with_options_and_browsers(
+      r#".a:has(:where(#id)), .b { flex-direction: column }"#,
+      r#":is(.a:has(:where(#id)),.b){flex-direction:column}"#,
+      ParserOptions::default(),
+      Some(firefox_no_has),
+    );
+    minify_test_with_options_and_browsers(
+      r#".a:has(#id, svg), .b span { flex-direction: column }"#,
+      r#".b span{flex-direction:column}.a:has(#id,svg){flex-direction:column}"#,
+      ParserOptions::default(),
+      Some(firefox_no_has),
     );
 
     prefix_test(
