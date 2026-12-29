@@ -1911,6 +1911,18 @@ export type PropertyId =
       property: "font-variant-caps";
     }
   | {
+      property: "font-variant-position";
+    }
+  | {
+      property: "font-variant-emoji";
+    }
+  | {
+      property: "font-kerning";
+    }
+  | {
+      property: "font-optical-sizing";
+    }
+  | {
       property: "line-height";
     }
   | {
@@ -3274,6 +3286,22 @@ export type Declaration =
   | {
       property: "font-variant-caps";
       value: FontVariantCaps;
+    }
+  | {
+      property: "font-variant-position";
+      value: FontVariantPosition;
+    }
+  | {
+      property: "font-variant-emoji";
+      value: FontVariantEmoji;
+    }
+  | {
+      property: "font-kerning";
+      value: FontKerning;
+    }
+  | {
+      property: "font-optical-sizing";
+      value: FontOpticalSizing;
     }
   | {
       property: "line-height";
@@ -5456,6 +5484,22 @@ export type FontVariantCaps =
   | "all-petite-caps"
   | "unicase"
   | "titling-caps";
+/**
+ * A value for the [font-variant-position](https://www.w3.org/TR/css-fonts-4/#font-variant-position-prop) property.
+ */
+export type FontVariantPosition = "normal" | "sub" | "super";
+/**
+ * A value for the [font-variant-emoji](https://www.w3.org/TR/css-fonts-4/#font-variant-emoji-prop) property.
+ */
+export type FontVariantEmoji = "normal" | "text" | "emoji" | "unicode";
+/**
+ * A value for the [font-kerning](https://www.w3.org/TR/css-fonts-4/#font-kerning-prop) property.
+ */
+export type FontKerning = "auto" | "normal" | "none";
+/**
+ * A value for the [font-optical-sizing](https://www.w3.org/TR/css-fonts-4/#font-optical-sizing-def) property.
+ */
+export type FontOpticalSizing = "auto" | "none";
 /**
  * A value for the [line-height](https://www.w3.org/TR/2020/WD-css-inline-3-20200827/#propdef-line-height) property.
  */

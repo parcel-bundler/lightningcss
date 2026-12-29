@@ -7286,7 +7286,7 @@ mod tests {
     );
     minify_test(
       ".foo { font-kerning: none; font: 10px serif; }",
-      ".foo{font-kerning:none;font:10px serif}",
+      ".foo{font:10px serif}",
     );
     minify_test(
       ".foo { font: 10px serif; font-kerning: none; }",
@@ -7294,7 +7294,7 @@ mod tests {
     );
     minify_test(
       ".foo { font-optical-sizing: none; font: 10px serif; }",
-      ".foo{font-optical-sizing:none;font:10px serif}",
+      ".foo{font:10px serif}",
     );
     minify_test(
       ".foo { font: 10px serif; font-optical-sizing: none; }",
@@ -7307,6 +7307,202 @@ mod tests {
     minify_test(
       ".foo { font: 10px serif; font-synthesis-style: oblique-only; }",
       ".foo{font:10px serif;font-synthesis-style:oblique-only}",
+    );
+
+    // Typed keyword font longhands: parsing, serialization, and validation
+    property_range_test(
+      &["font-kerning"],
+      &[
+        ("auto", Some("auto")),
+        ("normal", Some("normal")),
+        ("none", Some("none")),
+        ("NONE", Some("none")),
+        ("invalid", None),
+        ("1px", None),
+        ("auto none", None),
+      ],
+    );
+    property_range_test(
+      &["font-optical-sizing"],
+      &[
+        ("auto", Some("auto")),
+        ("none", Some("none")),
+        ("AUTO", Some("auto")),
+        ("normal", None),
+        ("invalid", None),
+      ],
+    );
+    property_range_test(
+      &["font-variant-position"],
+      &[
+        ("normal", Some("normal")),
+        ("sub", Some("sub")),
+        ("super", Some("super")),
+        ("SUPER", Some("super")),
+        ("auto", None),
+        ("small-caps", None),
+      ],
+    );
+    property_range_test(
+      &["font-variant-emoji"],
+      &[
+        ("normal", Some("normal")),
+        ("text", Some("text")),
+        ("emoji", Some("emoji")),
+        ("unicode", Some("unicode")),
+        ("EMOJI", Some("emoji")),
+        ("auto", None),
+        ("color", None),
+      ],
+    );
+
+    test(
+      r#"
+      .foo {
+        font-kerning: normal;
+        font-optical-sizing: none;
+        font-variant-position: sub;
+        font-variant-emoji: text;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        font-kerning: normal;
+        font-optical-sizing: none;
+        font-variant-position: sub;
+        font-variant-emoji: text;
+      }
+    "#},
+    );
+    minify_test(
+      ".foo { font-kerning: auto; font-optical-sizing: auto; font-variant-position: normal; font-variant-emoji: unicode; }",
+      ".foo{font-kerning:auto;font-optical-sizing:auto;font-variant-position:normal;font-variant-emoji:unicode}",
+    );
+
+    // Font shorthand resets and ordering
+    test(
+      r#"
+      .foo {
+        font: 12px serif;
+        font-kerning: none;
+        font-optical-sizing: none;
+        font-variant-position: super;
+        font-variant-emoji: emoji;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        font: 12px serif;
+        font-kerning: none;
+        font-optical-sizing: none;
+        font-variant-position: super;
+        font-variant-emoji: emoji;
+      }
+    "#},
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-optical-sizing: none; font-variant-position: super; font-variant-emoji: emoji; }",
+      ".foo{font:12px serif;font-optical-sizing:none;font-variant-position:super;font-variant-emoji:emoji}",
+    );
+    minify_test(
+      ".foo { font-kerning: none; font-optical-sizing: none; font-variant-position: super; font-variant-emoji: emoji; font: 12px serif; }",
+      ".foo{font:12px serif}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: auto; font-optical-sizing: auto; font-variant-position: normal; font-variant-emoji: normal; }",
+      ".foo{font:12px serif}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: none; font-size: 14px; }",
+      ".foo{font:14px serif;font-kerning:none}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: none; font: 14px sans-serif; }",
+      ".foo{font:14px sans-serif}",
+    );
+    minify_test(
+      ".foo { font-kerning: none; font-family: serif; font-size: 12px; font-weight: bold; font-style: italic; font-stretch: expanded; font-variant-caps: small-caps; line-height: 1.2em; }",
+      ".foo{font:italic small-caps 700 125% 12px/1.2em serif;font-kerning:none}",
+    );
+
+    // Deduplication
+    minify_test(
+      ".foo { font-kerning: none; font-kerning: normal; }",
+      ".foo{font-kerning:normal}",
+    );
+    minify_test(
+      ".foo { font-optical-sizing: none; font-optical-sizing: auto; }",
+      ".foo{font-optical-sizing:auto}",
+    );
+    minify_test(
+      ".foo { font-variant-position: sub; font-variant-position: super; }",
+      ".foo{font-variant-position:super}",
+    );
+    minify_test(
+      ".foo { font-variant-emoji: text; font-variant-emoji: unicode; }",
+      ".foo{font-variant-emoji:unicode}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: none; font-kerning: normal; }",
+      ".foo{font:12px serif;font-kerning:normal}",
+    );
+
+    // !important interactions
+    minify_test(
+      ".foo { font-kerning: none !important; font: 12px serif; }",
+      ".foo{font:12px serif;font-kerning:none!important}",
+    );
+    minify_test(
+      ".foo { font: 12px serif !important; font-kerning: none; }",
+      ".foo{font-kerning:none;font:12px serif!important}",
+    );
+    minify_test(
+      ".foo { font: 12px serif !important; font-kerning: none !important; }",
+      ".foo{font:12px serif!important;font-kerning:none!important}",
+    );
+    minify_test(
+      ".foo { font-kerning: none !important; font: 12px serif !important; }",
+      ".foo{font:12px serif!important}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: auto !important; }",
+      ".foo{font:12px serif;font-kerning:auto!important}",
+    );
+
+    // CSS-wide keywords and var() (unparsed)
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: inherit; }",
+      ".foo{font:12px serif;font-kerning:inherit}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-optical-sizing: var(--os); }",
+      ".foo{font:12px serif;font-optical-sizing:var(--os)}",
+    );
+    minify_test(
+      ".foo { font-variant-position: var(--vp); font: 12px serif; }",
+      ".foo{font-variant-position:var(--vp);font:12px serif}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-kerning: var(--k); font-kerning: auto; }",
+      ".foo{font:12px serif;font-kerning:var(--k);font-kerning:auto}",
+    );
+    minify_test(
+      ".foo { font: var(--f); font-variant-emoji: normal; }",
+      ".foo{font:var(--f);font-variant-emoji:normal}",
+    );
+
+    // Interaction with untyped font-* shorthands/longhands
+    minify_test(
+      ".foo { font-variant-position: super; font-variant: small-caps; }",
+      ".foo{font-variant-position:super;font-variant:small-caps}",
+    );
+    minify_test(
+      ".foo { font-variant: small-caps; font-variant-position: super; }",
+      ".foo{font-variant:small-caps;font-variant-position:super}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-variant: small-caps; font-variant-position: normal; }",
+      ".foo{font:12px serif;font-variant:small-caps;font-variant-position:normal}",
     );
   }
 
