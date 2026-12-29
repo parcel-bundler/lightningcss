@@ -777,33 +777,16 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
 
           style.update_prefix(context);
 
-          // Attempt to merge the new rule with the last rule we added.
-          let mut merged = false;
-          if let Some(CssRule::Style(last_style_rule)) = rules.last_mut() {
-            if merge_style_rules(style, last_style_rule, context) {
-              // If that was successful, then the last rule has been updated to include the
-              // selectors/declarations of the new rule. This might mean that we can merge it
-              // with the previous rule, so continue trying while we have style rules available.
-              while rules.len() >= 2 {
-                let len = rules.len();
-                let (a, b) = rules.split_at_mut(len - 1);
-                if let (CssRule::Style(last), CssRule::Style(prev)) = (&mut b[0], &mut a[len - 2]) {
-                  if merge_style_rules(last, prev, context) {
-                    // If we were able to merge the last rule into the previous one, remove the last.
-                    rules.pop();
-                    continue;
-                  }
-                }
-                // If we didn't see a style rule, or were unable to merge, stop.
-                break;
-              }
-              merged = true;
-            }
-          }
-
-          // Create additional rules for logical properties, @supports overrides, and incompatible selectors.
-          let supports = context.handler_context.get_supports_rules(&style);
-          let logical = context.handler_context.get_additional_rules(&style);
+          // Create additional rules for logical properties, @supports overrides, and incompatible selectors
+          // before attempting to merge, since merging may drain `style`'s declarations or selectors.
+          let (supports, logical) = if !style.selectors.0.is_empty() {
+            (
+              context.handler_context.get_supports_rules(style),
+              context.handler_context.get_additional_rules(style),
+            )
+          } else {
+            (Vec::new(), Vec::new())
+          };
 
           let incompatible_rules = incompatible
             .into_iter()
@@ -822,6 +805,33 @@ impl<'i, T: Clone> CssRuleList<'i, T> {
             .collect::<Vec<_>>();
 
           context.handler_context.reset();
+
+          // Attempt to merge the new rule with the last rule we added.
+          let mut merged = false;
+          if !style.selectors.0.is_empty() {
+            if let Some(CssRule::Style(last_style_rule)) = rules.last_mut() {
+              if merge_style_rules(style, last_style_rule, context) {
+                // If that was successful, then the last rule has been updated to include the
+                // selectors/declarations of the new rule. This might mean that we can merge it
+                // with the previous rule, so continue trying while we have style rules available.
+                while rules.len() >= 2 {
+                  let len = rules.len();
+                  let (a, b) = rules.split_at_mut(len - 1);
+                  if let (CssRule::Style(last), CssRule::Style(prev)) = (&mut b[0], &mut a[len - 2]) {
+                    if merge_style_rules(last, prev, context) {
+                      // If we were able to merge the last rule into the previous one, remove the last.
+                      rules.pop();
+                      continue;
+                    }
+                  }
+                  // If we didn't see a style rule, or were unable to merge, stop.
+                  break;
+                }
+                context.handler_context.reset();
+                merged = true;
+              }
+            }
+          }
 
           // If the rule has nested rules, and we have extra rules to insert such as for logical properties,
           // we need to split the rule in two so we can insert the extra rules in between the declarations from
