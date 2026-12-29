@@ -22,27 +22,31 @@ macro_rules! define_prefixes {
         match property {
           $(
             Property::$name(val, prefix) => {
+              let new_prefixes = context.targets.prefixes(*prefix, Feature::$name);
               if let Some(i) = self.$name {
-                if let Some(decl) = dest.get_mut(i) {
-                  if let Property::$name(cur, prefixes) = decl {
-                    // If the value is the same, update the prefix.
-                    // If the prefix is the same, then update the value.
-                    if val == cur || prefixes.contains(*prefix) {
-                      *cur = val.clone();
-                      *prefixes |= *prefix;
-                      *prefixes = context.targets.prefixes(*prefixes, Feature::$name);
-                      return true
-                    }
+                if let Some(Property::$name(cur, prefixes)) = dest.get_mut(i) {
+                  // If the value is the same, update the prefix.
+                  if val == cur {
+                    *prefixes |= *prefix;
+                    *prefixes = context.targets.prefixes(*prefixes, Feature::$name);
+                    return true;
                   }
+
+                  // Otherwise, only overwrite prefixes covered by the new declaration.
+                  let remaining = *prefixes - new_prefixes;
+                  if remaining.is_empty() {
+                    *cur = val.clone();
+                    *prefixes = new_prefixes;
+                    return true;
+                  }
+
+                  *prefixes = remaining;
                 }
               }
 
-              // Update the prefixes based on the targets.
-              let prefixes = context.targets.prefixes(*prefix, Feature::$name);
-
               // Store the index of the property, so we can update it later.
               self.$name = Some(dest.len());
-              dest.push(Property::$name(val.clone(), prefixes))
+              dest.push(Property::$name(val.clone(), new_prefixes))
             }
           )+
           _ => return false
@@ -51,7 +55,11 @@ macro_rules! define_prefixes {
         true
       }
 
-      fn finalize(&mut self, _: &mut DeclarationList, _: &mut PropertyHandlerContext) {}
+      fn finalize(&mut self, _: &mut DeclarationList, _: &mut PropertyHandlerContext) {
+        $(
+          self.$name = None;
+        )+
+      }
     }
   };
 }
@@ -76,6 +84,24 @@ define_prefixes! {
   PrintColorAdjust,
 }
 
+struct FallbackEntry {
+  index: Option<usize>,
+  fallback_start: usize,
+  generated_fallbacks: bool,
+  seen_prefixes: VendorPrefix,
+}
+
+impl Default for FallbackEntry {
+  fn default() -> Self {
+    Self {
+      index: None,
+      fallback_start: 0,
+      generated_fallbacks: false,
+      seen_prefixes: VendorPrefix::empty(),
+    }
+  }
+}
+
 macro_rules! define_fallbacks {
   (
     $( $name: ident$(($p: ident))?, )+
@@ -84,7 +110,7 @@ macro_rules! define_fallbacks {
       #[derive(Default)]
       pub(crate) struct FallbackHandler {
         $(
-          [<$name:snake>]: Option<usize>
+          [<$name:snake>]: FallbackEntry
         ),+
       }
     }
@@ -95,55 +121,92 @@ macro_rules! define_fallbacks {
         // source order. Seeing one forgets the slot of the other, so a later declaration of it is
         // appended instead of written back ahead of the one in between.
         match property {
-          Property::Caret(..) => self.caret_color = None,
-          Property::CaretColor(..) | Property::CaretAnimation(..) | Property::CaretShape(..) => self.caret = None,
+          Property::Caret(..) => self.caret_color = FallbackEntry::default(),
+          Property::CaretColor(..) | Property::CaretAnimation(..) | Property::CaretShape(..) => {
+            self.caret = FallbackEntry::default()
+          }
           Property::Unparsed(val) => match val.property_id {
-            PropertyId::Caret => self.caret_color = None,
-            PropertyId::CaretColor | PropertyId::CaretAnimation | PropertyId::CaretShape => self.caret = None,
+            PropertyId::Caret => self.caret_color = FallbackEntry::default(),
+            PropertyId::CaretColor | PropertyId::CaretAnimation | PropertyId::CaretShape => {
+              self.caret = FallbackEntry::default()
+            }
             _ => {}
           },
           _ => {}
         }
 
-        let (property, index) = match property {
+        let (property, entry, fallback_start, generated_fallbacks) = match property {
           $(
             Property::$name(val $(, mut $p)?) => {
-              let index = pastey::paste! { &mut self.[<$name:snake>] };
+              let entry = pastey::paste! { &mut self.[<$name:snake>] };
               let mut val = val.clone();
+              let fallback_start = dest.len();
+              let mut generated_fallbacks = false;
               $(
                 $p = context.targets.prefixes($p, Feature::$name);
-                if let Some(i) = *index {
+                if let Some(i) = entry.index {
                   if let Some(Property::$name(cur, prefixes)) = dest.get_mut(i) {
-                    if *cur == val {
+                    let same_val = *cur == val
+                      || (entry.generated_fallbacks && {
+                        let mut converted = val.clone();
+                        converted.get_fallbacks(context.targets);
+                        *cur == converted
+                      });
+                    if same_val {
                       *prefixes |= $p;
-                      *prefixes = context.targets.prefixes(*prefixes, Feature::$name);
+                      let merged = context.targets.prefixes(*prefixes, Feature::$name);
+                      let has_emitted_fallbacks = entry.fallback_start < i;
+                      *prefixes = if has_emitted_fallbacks && merged.contains(VendorPrefix::None) {
+                        VendorPrefix::None
+                      } else {
+                        merged
+                      };
+                      if has_emitted_fallbacks {
+                        // Keep generated fallbacks in sync with the merged prefixes.
+                        for decl in &mut dest[entry.fallback_start..i] {
+                          if let Property::$name(_, p) = decl {
+                            *p = merged;
+                          }
+                        }
+                      }
+                      entry.seen_prefixes |= merged;
                       return true;
                     }
                   }
                 }
               )?
-              if index.is_none() {
+              let needs_fallbacks = entry.index.is_none() $(|| !entry.seen_prefixes.contains($p))?;
+              let mut has_fallbacks = false;
+              if needs_fallbacks {
                 let fallbacks = val.get_fallbacks(context.targets);
-                #[allow(unused_variables)]
-                let has_fallbacks = !fallbacks.is_empty();
+                generated_fallbacks = true;
+                has_fallbacks = !fallbacks.is_empty();
                 for fallback in fallbacks {
                   dest.push(Property::$name(fallback $(, $p)?))
                 }
 
                 $(
+                  entry.seen_prefixes |= $p;
                   if has_fallbacks && $p.contains(VendorPrefix::None) {
                     $p = VendorPrefix::None;
                   }
                 )?
-              } else if matches!(context.targets.browsers, Some(targets) if !val.is_compatible(targets)) {
-                // Keep the previous declaration as a fallback.
-                *index = None;
+                if has_fallbacks {
+                  entry.index = None;
+                }
               }
-              (Property::$name(val $(, $p)?), index)
+              if !has_fallbacks
+                && entry.index.is_some()
+                && matches!(context.targets.browsers, Some(targets) if !val.is_compatible(targets))
+              {
+                // Keep the previous declaration as a fallback.
+                entry.index = None;
+              }
+              (Property::$name(val $(, $p)?), entry, fallback_start, generated_fallbacks)
             }
           )+
           Property::Unparsed(val) => {
-            let (mut unparsed, index) = match val.property_id {
+            let (mut unparsed, entry) = match val.property_id {
               $(
                 PropertyId::$name$(($p))? => {
                   macro_rules! get_prefixed {
@@ -167,16 +230,19 @@ macro_rules! define_fallbacks {
             };
 
             context.add_unparsed_fallbacks(&mut unparsed);
-            (Property::Unparsed(unparsed), index)
+            (Property::Unparsed(unparsed), entry, dest.len(), false)
           }
           _ => return false
         };
 
-        if let Some(i) = *index {
+        entry.seen_prefixes |= property.property_id().prefix();
+        if let Some(i) = entry.index {
           let previous = &mut dest[i];
           let remaining = previous.property_id().prefix() - property.property_id().prefix();
           if remaining.is_empty() {
             *previous = property;
+            entry.fallback_start = i;
+            entry.generated_fallbacks = generated_fallbacks;
             return true;
           }
 
@@ -188,14 +254,16 @@ macro_rules! define_fallbacks {
           }
         }
 
-        *index = Some(dest.len());
+        entry.index = Some(dest.len());
+        entry.fallback_start = fallback_start;
+        entry.generated_fallbacks = generated_fallbacks;
         dest.push(property);
         true
       }
 
       fn finalize(&mut self, _: &mut DeclarationList, _: &mut PropertyHandlerContext) {
         $(
-          pastey::paste! { self.[<$name:snake>] = None };
+          pastey::paste! { self.[<$name:snake>] = FallbackEntry::default() };
         )+
       }
     }
