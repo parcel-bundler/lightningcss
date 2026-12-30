@@ -858,13 +858,11 @@ impl<'i> ColorParser<'i> for RelativeComponentParser {
 
     if let Ok(value) = input.try_parse(|input| -> Result<AngleOrNumber, ParseError<'i, ParserError<'i>>> {
       match Calc::parse_with(input, &|ident| {
+        // Channel keywords are numbers in math functions, including the hue.
+        // https://www.w3.org/TR/css-color-5/#relative-colors
         self
           .get_ident(ident, ChannelType::Angle | ChannelType::Number)
-          .map(|(value, ty)| match ty {
-            ChannelType::Angle => Calc::Value(Box::new(Angle::Deg(value))),
-            ChannelType::Number => Calc::Number(value),
-            _ => unreachable!(),
-          })
+          .map(|(value, _)| Calc::<Angle>::Number(value))
       }) {
         Ok(Calc::Value(v)) => Ok(AngleOrNumber::Angle {
           degrees: v.to_degrees(),
