@@ -57,7 +57,7 @@
     "esbuild": "^0.19.8",
     "flowgen": "^1.21.0",
     "jest-diff": "^27.4.2",
-    "json-schema-to-typescript": "^11.0.2",
+    "json-schema-to-typescript": "^18.0.0",
     "markdown-it-anchor": "^8.6.6",
     "markdown-it-prism": "^2.3.0",
     "markdown-it-table-of-contents": "^0.6.0",
