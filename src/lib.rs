@@ -4689,6 +4689,24 @@ mod tests {
       );
     }
 
+    for (property, fallback, value) in [
+      ("width", "max-content", "-moz-fit-content"),
+      ("height", "1px", "-webkit-max-content"),
+      ("min-width", "0", "-moz-min-content"),
+      ("max-width", "none", "-moz-max-content"),
+    ] {
+      let source = format!(".foo {{\n  {property}: {fallback};\n  {property}: {value};\n}}\n");
+      prefix_test(
+        &source,
+        &source,
+        Browsers {
+          chrome: Some(90 << 16),
+          firefox: Some(90 << 16),
+          ..Browsers::default()
+        },
+      );
+    }
+
     minify_test(".foo { aspect-ratio: auto }", ".foo{aspect-ratio:auto}");
     minify_test(".foo { aspect-ratio: 2 / 3 }", ".foo{aspect-ratio:2/3}");
     minify_test(".foo { aspect-ratio: auto 2 / 3 }", ".foo{aspect-ratio:auto 2/3}");
