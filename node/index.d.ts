@@ -52,9 +52,11 @@ export interface TransformOptions<C extends CustomAtRules> {
    */
   unusedSymbols?: string[],
   /**
-   * Whether to ignore invalid rules and declarations rather than erroring.
-   * When enabled, warnings are returned, and the invalid rule or declaration is
-   * omitted from the output code.
+   * Whether to recover from parsing errors by omitting rules or declarations
+   * that fail parsing from the output code and returning warnings instead of
+   * erroring. Does not validate every property value: some unrecognized values
+   * (e.g. `background-color: bananas`) are preserved as unparsed declarations
+   * without warnings to support `var()`, `env()`, and newer CSS syntax.
    */
   errorRecovery?: boolean,
   /**
@@ -451,9 +453,11 @@ export interface TransformAttributeOptions {
    */
   analyzeDependencies?: boolean,
   /**
-   * Whether to ignore invalid rules and declarations rather than erroring.
-   * When enabled, warnings are returned, and the invalid rule or declaration is
-   * omitted from the output code.
+   * Whether to recover from parsing errors by omitting rules or declarations
+   * that fail parsing from the output code and returning warnings instead of
+   * erroring. Does not validate every property value: some unrecognized values
+   * (e.g. `background-color: bananas`) are preserved as unparsed declarations
+   * without warnings to support `var()`, `env()`, and newer CSS syntax.
    */
   errorRecovery?: boolean,
   /**
