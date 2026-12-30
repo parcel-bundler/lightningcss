@@ -6920,6 +6920,39 @@ mod tests {
     );
     minify_test(".foo { font-family: revert; }", ".foo{font-family:revert}");
     minify_test(".foo { font-family: 'revert'; }", ".foo{font-family:\"revert\"}");
+    // CSS-wide keywords are not valid inside the `font` shorthand.
+    for keyword in ["inherit", "initial", "unset", "revert", "revert-layer"] {
+      minify_test(
+        &format!(".foo {{ font: bold 14px/1.5 Arial; font-family: {keyword} }}"),
+        &format!(".foo{{font:700 14px/1.5 Arial;font-family:{keyword}}}"),
+      );
+    }
+    minify_test(
+      ".foo { font: bold 14px/1.5 Arial; font-family: inherit; font-size: 12px }",
+      ".foo{font:700 14px/1.5 Arial;font-family:inherit;font-size:12px}",
+    );
+    minify_test(
+      ".foo { font: bold 14px/1.5 Arial } .foo { font-family: inherit }",
+      ".foo{font:700 14px/1.5 Arial;font-family:inherit}",
+    );
+    minify_test(
+      ".foo { font-family: inherit; font: bold 14px/1.5 Arial }",
+      ".foo{font:700 14px/1.5 Arial}",
+    );
+    minify_test(
+      ".foo { font: bold 14px/1.5 Arial; font-family: \"inherit\" }",
+      ".foo{font:700 14px/1.5 \"inherit\"}",
+    );
+    minify_test(
+      ".foo { font-family: inherit; font-size: 14px; font-style: normal; font-weight: 700; font-stretch: normal; font-variant-caps: normal; line-height: 1.5 }",
+      ".foo{font-family:inherit;font-size:14px;font-style:normal;font-variant-caps:normal;font-weight:700;font-stretch:100%;line-height:1.5}",
+    );
+    // An invalid shorthand must not become valid, or replace an earlier valid one.
+    minify_test(
+      ".foo { font: 12px Arial; font: 14px inherit }",
+      ".foo{font:12px Arial;font:14px inherit}",
+    );
+
     minify_test(".foo { font-family: revert-layer; }", ".foo{font-family:revert-layer}");
     minify_test(
       ".foo { font-family: revert-layer, serif; }",
