@@ -22,6 +22,8 @@ compileFromFile('node/ast.json', {
   additionalProperties: false
 }).then(ts => {
   ts = ts.replaceAll('For_DefaultAtRule', '');
+  // json-schema-to-typescript numbers names that would hide a global type.
+  ts = ts.replaceAll(/\bSymbol1\b/g, 'Symbol');
 
   // Use recast/babel to make some types generic so we can replace them in index.d.ts.
   let ast = recast.parse(ts, {
