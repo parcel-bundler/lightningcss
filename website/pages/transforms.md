@@ -12,7 +12,7 @@ Custom transforms have a build time cost: it can be around 2x slower to compile 
 
 ## Visitors
 
-Custom transforms are implemented by passing a `visitor` object to the Lightning CSS Node API. A visitor includes one or more functions which are called for specific value types such as `Rule`, `Property`, or `Length`. In general, you should try to be as specific as possible about the types of values you want to handle. This way, Lightning CSS needs to call into JS as infrequently as possible, with the smallest objects possible, which improves performance. See the [TypeScript definitions](https://github.com/parcel-bundler/lightningcss/blob/eb49015cf887ae720b80a2856ccbdf61bf940ef1/node/index.d.ts#L184-L214) for a full list of available visitor functions.
+Custom transforms are implemented by passing a `visitor` object to the Lightning CSS Node API. A visitor includes one or more functions which are called for specific value types such as `Rule`, `Declaration`, or `Length`. In general, you should try to be as specific as possible about the types of values you want to handle. This way, Lightning CSS needs to call into JS as infrequently as possible, with the smallest objects possible, which improves performance. See the [TypeScript definitions](https://github.com/parcel-bundler/lightningcss/blob/eb49015cf887ae720b80a2856ccbdf61bf940ef1/node/index.d.ts#L184-L214) for a full list of available visitor functions.
 
 Visitors can return a new value to update it. Each visitor accepts a different type of value, and usually expects the same type in return. This example multiplies all lengths by 2:
 
@@ -40,7 +40,7 @@ let res = transform({
 assert.equal(res.code.toString(), '.foo{width:24px}');
 ```
 
-Some visitor functions accept an array as a return value, enabling you to replace one value with multiple, or remove a value by returning an empty array. You can also provide an object instead of a function to further reduce the number of times a visitor is called. For example, when providing a `Property` visitor, you can use an object with keys for specific property names. This improves performance by only calling your visitor function when needed.
+Some visitor functions accept an array as a return value, enabling you to replace one value with multiple, or remove a value by returning an empty array. You can also provide an object instead of a function to further reduce the number of times a visitor is called. For example, when providing a `Declaration` visitor, you can use an object with keys for specific property names. This improves performance by only calling your visitor function when needed.
 
 This example adds `-webkit-overflow-scrolling: touch` before any `overflow` properties.
 
@@ -54,7 +54,7 @@ let res = transform({
     }
   `),
   visitor: {
-    Property: {
+    Declaration: {
       overflow(property) {
         return [{
           property: 'custom',
@@ -90,7 +90,7 @@ transform({
     .bar { width: var(--w) }
   `),
   visitor: {
-    Property: {
+    Declaration: {
       width(v) {
         if (v.property === 'unparsed') {
           // Handle unparsed value, e.g. `var(--w)`
@@ -114,7 +114,7 @@ let res = transform({
     }
   `),
   visitor: {
-    Property: {
+    Declaration: {
       custom: {
         size(property) {
           // Handle the size property when the value is a length.
