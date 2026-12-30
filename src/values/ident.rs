@@ -31,12 +31,7 @@ impl<'i> Parse<'i> for CustomIdent<'i> {
   fn parse<'t>(input: &mut Parser<'i, 't>) -> Result<Self, ParseError<'i, ParserError<'i>>> {
     let location = input.current_source_location();
     let ident = input.expect_ident()?;
-    let valid = match_ignore_ascii_case! { &ident,
-      "initial" | "inherit" | "unset" | "default" | "revert" | "revert-layer" => false,
-      _ => true
-    };
-
-    if !valid {
+    if !Self::is_valid(ident) {
       return Err(location.new_unexpected_token_error(Token::Ident(ident.clone())));
     }
 
@@ -54,6 +49,13 @@ impl<'i> ToCss for CustomIdent<'i> {
 }
 
 impl<'i> CustomIdent<'i> {
+  pub(crate) fn is_valid(ident: &str) -> bool {
+    match_ignore_ascii_case! { ident,
+      "initial" | "inherit" | "unset" | "default" | "revert" | "revert-layer" => false,
+      _ => true
+    }
+  }
+
   /// Write the custom ident to CSS.
   pub(crate) fn to_css_with_options<W>(
     &self,
