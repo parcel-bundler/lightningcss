@@ -27,7 +27,7 @@ use crate::{
   error::ErrorLocation,
   parser::DefaultAtRuleParser,
   properties::{
-    css_modules::Specifier,
+    css_modules::{Composes, Specifier},
     custom::{
       CustomProperty, EnvironmentVariableName, TokenList, TokenOrValue, UnparsedProperty, UnresolvedColor,
     },
@@ -564,7 +564,7 @@ where
         .par_iter_mut()
         .filter_map(|r| {
           if let CssRule::Style(style) = r {
-            Some(
+            Some(rayon::iter::Either::Left(
               style
                 .declarations
                 .declarations
@@ -597,7 +597,13 @@ where
                   _ => None,
                 })
                 .flatten(),
-            )
+            ))
+          } else if let CssRule::LayerBlock(layer) = r {
+            Some(rayon::iter::Either::Right(
+              layer_composes(layer).into_par_iter().filter_map(|(loc, composes)| {
+                self.add_css_module_dep(file, &rule, loc, composes.loc, &mut composes.from)
+              }),
+            ))
           } else {
             None
           }
@@ -836,6 +842,28 @@ fn combine_supports<'a>(
   } else {
     b.clone()
   }
+}
+
+fn layer_composes<'a, 'b, T>(layer: &'b mut LayerBlockRule<'a, T>) -> Vec<(Location, &'b mut Composes<'a>)> {
+  let mut stack = vec![layer.rules.0.iter_mut()];
+  let mut composes = Vec::new();
+  while let Some(rules) = stack.last_mut() {
+    match rules.next() {
+      Some(CssRule::LayerBlock(layer)) => stack.push(layer.rules.0.iter_mut()),
+      Some(CssRule::Style(style)) => {
+        for property in style.declarations.iter_mut() {
+          if let Property::Composes(value) = property {
+            composes.push((style.loc, value));
+          }
+        }
+      }
+      None => {
+        stack.pop();
+      }
+      _ => {}
+    }
+  }
+  composes
 }
 
 fn visit_vars<'a, 'b>(
@@ -1974,6 +2002,34 @@ mod tests {
         "a" => "_6lixEq_a"
       }
     );
+
+    let (code, exports) = bundle_css_module(
+      TestProvider {
+        map: fs! {
+          "/a.css": "@layer components { .a { composes: x from './b.css'; color: red } }",
+          "/b.css": "@layer utilities { .x { color: green } }"
+        },
+      },
+      "/a.css",
+      None,
+    );
+    assert_eq!(
+      code,
+      indoc! { r#"
+      @layer utilities {
+        ._8Cs9ZG_x {
+          color: green;
+        }
+      }
+
+      @layer components {
+        ._6lixEq_a {
+          color: red;
+        }
+      }
+    "#}
+    );
+    assert_eq!(flatten_exports(exports), map! { "a" => "_6lixEq_a _8Cs9ZG_x" });
 
     let (code, exports) = bundle_css_module(
       TestProvider {

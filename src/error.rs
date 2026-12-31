@@ -447,7 +447,7 @@ impl fmt::Display for PrinterErrorKind {
       AmbiguousUrlInCustomProperty { url } => write!(f, "Ambiguous url('{}') in custom property. Relative paths are resolved from the location the var() is used, not where the custom property is defined. Use an absolute URL instead", url),
       FmtError => write!(f, "Printer error"),
       InvalidComposesNesting => write!(f, "The `composes` property cannot be used within nested rules"),
-      InvalidComposesSelector => write!(f, "The `composes` property cannot be used with a simple class selector"),
+      InvalidComposesSelector => write!(f, "The `composes` property can only be used with a simple class selector"),
       InvalidCssModulesPatternInGrid => write!(f, "The CSS modules `pattern` config must end with `[local]` for use in CSS grid line names."),
     }
   }

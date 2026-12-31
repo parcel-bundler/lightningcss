@@ -201,7 +201,7 @@ impl<'i> DeclarationBlock<'i> {
           // The CSS modules `composes` property is handled specially, and omitted during printing.
           // We need to add the classes it references to the list for the selectors in this rule.
           if let crate::properties::Property::Composes(composes) = &decl {
-            if dest.is_nested() && dest.css_module.is_some() {
+            if dest.css_module.is_some() && dest.is_nested_for_composes(selectors) {
               return Err(dest.error(PrinterErrorKind::InvalidComposesNesting, composes.loc));
             }
 

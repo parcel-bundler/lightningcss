@@ -28637,6 +28637,48 @@ mod tests {
     );
 
     css_modules_test(
+      r#"@layer components { @layer buttons { .test { composes: foo from "foo.css"; color: red } } }"#,
+      indoc! {r#"
+      @layer components {
+        @layer buttons {
+          .EgL3uq_test {
+            color: red;
+          }
+        }
+      }
+    "#},
+      map! {
+        "test" => "EgL3uq_test" "foo" from "foo.css"
+      },
+      IndexMap::new(),
+      Default::default(),
+      false,
+    );
+
+    fn composes_error(source: &str) -> PrinterErrorKind {
+      let stylesheet = StyleSheet::parse(
+        source,
+        ParserOptions {
+          css_modules: Some(Default::default()),
+          ..Default::default()
+        },
+      )
+      .unwrap();
+      stylesheet.to_css(PrinterOptions::default()).unwrap_err().kind
+    }
+
+    assert_eq!(
+      composes_error(".parent { @layer components { composes: foo from global; } }"),
+      PrinterErrorKind::InvalidComposesNesting
+    );
+    let err = composes_error("@layer components { .a.b { composes: foo from global; } }");
+    assert_eq!(err, PrinterErrorKind::InvalidComposesSelector);
+    assert_eq!(
+      err.to_string(),
+      "The `composes` property can only be used with a simple class selector"
+    );
+
+    css_modules_test(
       r#"
       .test {
         composes: foo bar from "foo.css";
