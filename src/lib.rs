@@ -12368,6 +12368,45 @@ mod tests {
       ".foo{transition:opacity 1s allow-discrete,display 1s}",
     );
     minify_test(".foo { transition: opacity 1s normal }", ".foo{transition:opacity 1s}");
+    // A property named like a transition-behavior or easing keyword must stay
+    // after that keyword, or it would be parsed as the keyword.
+    minify_test(
+      ".foo { transition: normal normal 1s }",
+      ".foo{transition:normal normal 1s}",
+    );
+    minify_test(
+      ".foo { transition: normal Allow-Discrete 1s }",
+      ".foo{transition:normal Allow-Discrete 1s}",
+    );
+    minify_test(
+      ".foo { transition: allow-discrete normal 1s }",
+      ".foo{transition:allow-discrete normal 1s}",
+    );
+    minify_test(
+      ".foo { transition: normal allow-discrete 1s }",
+      ".foo{transition:normal allow-discrete 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-property: normal }",
+      ".foo{transition:normal normal 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-property: normal; transition-behavior: allow-discrete }",
+      ".foo{transition:allow-discrete normal 1s}",
+    );
+    minify_test(".foo { transition: ease linear 1s }", ".foo{transition:ease linear 1s}");
+    minify_test(
+      ".foo { transition: step-end 1s linear }",
+      ".foo{transition:step-end linear 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s; transition-property: ease-in-out }",
+      ".foo{transition:ease ease-in-out 1s}",
+    );
+    minify_test(
+      ".foo { transition: opacity 1s, linear 2s ease-in }",
+      ".foo{transition:opacity 1s,linear ease-in 2s}",
+    );
     minify_test(
       ".foo { transition-behavior: allow-discrete }",
       ".foo{transition-behavior:allow-discrete}",
