@@ -19980,6 +19980,70 @@ mod tests {
           ..Browsers::default()
         },
       );
+
+      // Keep the fallback when a target supports image-set() but not type().
+      for targets in [
+        Browsers {
+          chrome: Some(111 << 16),
+          ..Browsers::default()
+        },
+        Browsers {
+          firefox: Some(88 << 16),
+          ..Browsers::default()
+        },
+        Browsers {
+          safari: Some(16 << 16 | 4 << 8),
+          ..Browsers::default()
+        },
+      ] {
+        prefix_test(
+          &format!(
+            r#"
+          .foo {{
+            {}: url(foo.png);
+            {}: image-set(url("foo.avif") type("image/avif"), url(foo.png));
+          }}
+        "#,
+            property, property
+          ),
+          &format!(
+            indoc! {r#"
+          .foo {{
+            {}: url("foo.png");
+            {}: image-set("foo.avif" 1x type("image/avif"), "foo.png" 1x);
+          }}
+        "#},
+            property, property
+          ),
+          targets,
+        );
+      }
+
+      prefix_test(
+        &format!(
+          r#"
+        .foo {{
+          {}: url(foo.png);
+          {}: image-set(url("foo.avif") type("image/avif"), url(foo.png));
+        }}
+      "#,
+          property, property
+        ),
+        &format!(
+          indoc! {r#"
+        .foo {{
+          {}: image-set("foo.avif" 1x type("image/avif"), "foo.png" 1x);
+        }}
+      "#},
+          property
+        ),
+        Browsers {
+          chrome: Some(113 << 16),
+          firefox: Some(89 << 16),
+          safari: Some(17 << 16),
+          ..Browsers::default()
+        },
+      );
     }
   }
 

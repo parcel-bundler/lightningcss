@@ -327,6 +327,8 @@ let mdnFeatures = {
   ),
   partPseudo: mdn.css.selectors.part.__compat.support,
   imageSet: mdn.css.types.image['image-set'].__compat.support,
+  // Browsers with partial image-set() support do not support the type() function.
+  imageSetType: withoutPartial(mdn.css.types.image['image-set'].__compat.support),
   xResolutionUnit: mdn.css.types.resolution.x.__compat.support,
   nthChildOf: mdn.css.selectors['nth-child'].of_syntax.__compat.support,
   minFunction: mdn.css.types.min.__compat.support,
