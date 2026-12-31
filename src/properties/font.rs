@@ -418,27 +418,32 @@ impl<'i> ToCss for FamilyName<'i> {
   {
     // Generic family names such as sans-serif must be quoted if parsed as a string.
     // CSS wide keywords, as well as "default", must also be quoted.
+    // Multi-word family names starting with any of these keywords must also be quoted,
+    // because parsers match generic/CSS-wide keywords on the first identifier.
     // https://www.w3.org/TR/css-fonts-4/#family-name-syntax
     let val = &self.0;
-    if !val.is_empty() && !GenericFontFamily::parse_string(val).is_ok() {
-      // Family names with two or more consecutive spaces must be quoted to preserve the spaces.
-      let needs_quotes = val.contains("  ");
-      if needs_quotes {
-        serialize_string(&val, dest)?;
-        return Ok(());
-      }
-
+    if !val.is_empty() {
       let mut id = String::new();
       let mut first = true;
+      let mut needs_quotes = false;
       for slice in val.split(' ') {
+        // Family names with leading, trailing, or consecutive spaces must be quoted to preserve them.
+        if slice.is_empty() {
+          needs_quotes = true;
+          break;
+        }
         if first {
+          if GenericFontFamily::parse_string(slice).is_ok() {
+            needs_quotes = true;
+            break;
+          }
           first = false;
         } else {
           id.push(' ');
         }
         serialize_identifier(slice, &mut id)?;
       }
-      if id.len() < val.len() + 2 {
+      if !needs_quotes && id.len() < val.len() + 2 {
         return dest.write_str(&id);
       }
     }
