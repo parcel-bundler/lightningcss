@@ -16369,6 +16369,24 @@ mod tests {
       r#"@font-palette-values --Cooler {
       font-family: Handover Sans;
       base-palette: 3;
+      override-colors: 1 rgb(43, 12, 9), 3 oklch(0% 0 0);
+    }"#,
+      indoc! {r#"@font-palette-values --Cooler {
+      font-family: Handover Sans;
+      base-palette: 3;
+      override-colors: 1 #2b0c09, 3 #000;
+      override-colors: 1 #2b0c09, 3 lab(0% 0 0);
+    }
+    "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"@font-palette-values --Cooler {
+      font-family: Handover Sans;
+      base-palette: 3;
       override-colors: 1 var(--foo), 3 lch(50.998% 135.363 338);
     }"#,
       indoc! {r#"@font-palette-values --Cooler {

@@ -278,7 +278,7 @@ impl<'i> FontPaletteValuesRule<'i> {
           }
 
           let override_colors = if fallbacks.contains(ColorFallbackKind::LAB) {
-            override_colors.iter().map(|o| o.get_fallback(ColorFallbackKind::P3)).collect()
+            override_colors.iter().map(|o| o.get_fallback(ColorFallbackKind::LAB)).collect()
           } else {
             override_colors.clone()
           };
