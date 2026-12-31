@@ -28056,6 +28056,37 @@ mod tests {
   }
 
   #[test]
+  fn test_css_modules_animation_css_wide_keywords() {
+    for keyword in ["initial", "inherit", "unset", "revert", "revert-layer"] {
+      css_modules_test(
+        &format!(".foo {{ animation: {keyword} }}"),
+        &format!(".EgL3uq_foo{{animation:{keyword}}}"),
+        map! {
+          "foo" => "EgL3uq_foo"
+        },
+        IndexMap::new(),
+        Default::default(),
+        true,
+      );
+    }
+  }
+
+  #[test]
+  fn test_css_modules_escaped_animation_name() {
+    css_modules_test(
+      r".foo { animation: \31 slide var(--duration) }",
+      ".EgL3uq_foo{animation:EgL3uq_1slide var(--duration)}",
+      map! {
+        "foo" => "EgL3uq_foo",
+        "1slide" => "EgL3uq_1slide" referenced: true
+      },
+      IndexMap::new(),
+      Default::default(),
+      true,
+    );
+  }
+
+  #[test]
   fn test_css_modules() {
     css_modules_test(
       r#"

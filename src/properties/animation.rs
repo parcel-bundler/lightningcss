@@ -866,6 +866,7 @@ impl<'i> PropertyHandler<'i> for AnimationHandler<'i> {
                   && !EasingFunction::is_ident(&id)
                   && id.as_ref() != "infinite"
                   && id.as_ref() != "auto"
+                  && CustomIdent::is_valid(&id)
                 {
                   *token = TokenOrValue::AnimationName(AnimationName::Ident(CustomIdent(id.clone())));
                 }
