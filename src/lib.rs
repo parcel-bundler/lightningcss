@@ -31236,6 +31236,120 @@ mod tests {
       "#},
     );
 
+    custom_media_test(
+      r#"
+      @custom-media --color-print print and (color);
+
+      @media not (--color-print) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media not print and (color) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
+    custom_media_test(
+      r#"
+      @custom-media --not-color-print not print and (color);
+
+      @media not (--not-color-print) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media print and (color) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
+    custom_media_test(
+      r#"
+      @custom-media --color-print print and (color), print and (script);
+
+      @media not (--color-print) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media not print and ((color) or (script)) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
+    custom_media_test(
+      r#"
+      @custom-media --print-no-color print and (not (color));
+
+      @media not (--print-no-color) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media not print and not (color) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
+    custom_media_test(
+      r#"
+      @custom-media --color-print print and (color);
+
+      @media print and (not (--color-print)) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media print and not (color) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
+    custom_media_test(
+      r#"
+      @custom-media --not-color-print not print and (color);
+
+      @media (hover) and (not (--not-color-print)) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+      @media print and (hover) and (color) {
+        .a {
+          color: green;
+        }
+      }
+      "#},
+    );
+
     fn custom_media_error_test(source: &str, err: Error<MinifyErrorKind>) {
       let mut stylesheet = StyleSheet::parse(
         &source,
@@ -31410,6 +31524,58 @@ mod tests {
       @custom-media --color screen and (color), print and (color);
 
       @media (--color) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      Error {
+        kind: MinifyErrorKind::UnsupportedCustomMediaBooleanLogic {
+          custom_media_loc: Location {
+            source_index: 0,
+            line: 1,
+            column: 7,
+          },
+        },
+        loc: Some(ErrorLocation {
+          filename: "test.css".into(),
+          line: 3,
+          column: 7,
+        }),
+      },
+    );
+
+    custom_media_error_test(
+      r#"
+      @custom-media --color-print print and (color);
+
+      @media (hover) and (not (--color-print)) {
+        .a {
+          color: green;
+        }
+      }
+      "#,
+      Error {
+        kind: MinifyErrorKind::UnsupportedCustomMediaBooleanLogic {
+          custom_media_loc: Location {
+            source_index: 0,
+            line: 1,
+            column: 7,
+          },
+        },
+        loc: Some(ErrorLocation {
+          filename: "test.css".into(),
+          line: 3,
+          column: 7,
+        }),
+      },
+    );
+
+    custom_media_error_test(
+      r#"
+      @custom-media --color-print print and (color);
+
+      @media (hover) or (not (--color-print)) {
         .a {
           color: green;
         }
