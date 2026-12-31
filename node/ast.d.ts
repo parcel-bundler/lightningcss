@@ -9,109 +9,190 @@ export type String = string;
 /**
  * A CSS rule.
  */
-export type Rule<D = Declaration, M = MediaQuery> = | {
+export type Rule<D = Declaration, M = MediaQuery> = /**
+ * A `@media` rule.
+ */
+| {
     type: "media";
     value: MediaRule<D, M>;
   }
+/**
+ * An `@import` rule.
+ */
 | {
     type: "import";
     value: ImportRule<M>;
   }
+/**
+ * A style rule.
+ */
 | {
     type: "style";
     value: StyleRule<D, M>;
   }
+/**
+ * A `@keyframes` rule.
+ */
 | {
     type: "keyframes";
     value: KeyframesRule<D>;
   }
+/**
+ * A `@font-face` rule.
+ */
 | {
     type: "font-face";
     value: FontFaceRule;
   }
+/**
+ * A `@font-palette-values` rule.
+ */
 | {
     type: "font-palette-values";
     value: FontPaletteValuesRule;
   }
+/**
+ * A `@font-feature-values` rule.
+ */
 | {
     type: "font-feature-values";
     value: FontFeatureValuesRule;
   }
+/**
+ * A `@page` rule.
+ */
 | {
     type: "page";
     value: PageRule<D>;
   }
+/**
+ * A `@supports` rule.
+ */
 | {
     type: "supports";
     value: SupportsRule<D, M>;
   }
+/**
+ * A `@counter-style` rule.
+ */
 | {
     type: "counter-style";
     value: CounterStyleRule<D>;
   }
+/**
+ * A `@namespace` rule.
+ */
 | {
     type: "namespace";
     value: NamespaceRule;
   }
+/**
+ * A `@-moz-document` rule.
+ */
 | {
     type: "moz-document";
     value: MozDocumentRule<D, M>;
   }
+/**
+ * A `@nest` rule.
+ */
 | {
     type: "nesting";
     value: NestingRule<D, M>;
   }
+/**
+ * A nested declarations rule.
+ */
 | {
     type: "nested-declarations";
     value: NestedDeclarationsRule<D>;
   }
+/**
+ * A `@viewport` rule.
+ */
 | {
     type: "viewport";
     value: ViewportRule<D>;
   }
+/**
+ * A `@custom-media` rule.
+ */
 | {
     type: "custom-media";
     value: CustomMediaRule<M>;
   }
+/**
+ * A `@layer` statement rule.
+ */
 | {
     type: "layer-statement";
     value: LayerStatementRule;
   }
+/**
+ * A `@layer` block rule.
+ */
 | {
     type: "layer-block";
     value: LayerBlockRule<D, M>;
   }
+/**
+ * A `@property` rule.
+ */
 | {
     type: "property";
     value: PropertyRule;
   }
+/**
+ * A `@container` rule.
+ */
 | {
     type: "container";
     value: ContainerRule<D, M>;
   }
+/**
+ * A `@scope` rule.
+ */
 | {
     type: "scope";
     value: ScopeRule<D, M>;
   }
+/**
+ * A `@starting-style` rule.
+ */
 | {
     type: "starting-style";
     value: StartingStyleRule<D, M>;
   }
+/**
+ * A `@view-transition` rule.
+ */
 | {
     type: "view-transition";
     value: ViewTransitionRule;
   }
+/**
+ * A `@position-try` rule.
+ */
 | {
     type: "position-try";
     value: PositionTryRule<D>;
   }
+/**
+ * A placeholder for a rule that was removed.
+ */
 | {
     type: "ignored";
   }
+/**
+ * An unknown at-rule.
+ */
 | {
     type: "unknown";
     value: UnknownAtRule;
   }
+/**
+ * A custom at-rule.
+ */
 | {
     type: "custom";
     value: DefaultAtRule;
@@ -120,14 +201,23 @@ export type Rule<D = Declaration, M = MediaQuery> = | {
  * Represents a media condition.
  */
 export type MediaCondition =
+  /**
+   * A media feature, implicitly parenthesized.
+   */
   | {
       type: "feature";
       value: QueryFeatureFor_MediaFeatureId;
     }
+  /**
+   * A negation of a condition.
+   */
   | {
       type: "not";
       value: MediaCondition;
     }
+  /**
+   * A set of joint operations.
+   */
   | {
       /**
        * The conditions for the operator.
@@ -139,6 +229,9 @@ export type MediaCondition =
       operator: Operator;
       type: "operation";
     }
+  /**
+   * Unknown tokens.
+   */
   | {
       type: "unknown";
       value: TokenOrValue[];
@@ -147,6 +240,9 @@ export type MediaCondition =
  * A generic media feature or container feature.
  */
 export type QueryFeatureFor_MediaFeatureId =
+  /**
+   * A plain media feature, e.g. `(min-width: 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -158,6 +254,9 @@ export type QueryFeatureFor_MediaFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * A boolean feature, e.g. `(hover)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -165,6 +264,9 @@ export type QueryFeatureFor_MediaFeatureId =
       name: MediaFeatureNameFor_MediaFeatureId;
       type: "boolean";
     }
+  /**
+   * A range, e.g. `(width > 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -180,6 +282,9 @@ export type QueryFeatureFor_MediaFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * An interval, e.g. `(120px < width < 240px)`.
+   */
   | {
       /**
        * The end value.
@@ -206,49 +311,166 @@ export type QueryFeatureFor_MediaFeatureId =
 /**
  * A media feature name.
  */
-export type MediaFeatureNameFor_MediaFeatureId = MediaFeatureId | String | String;
+export type MediaFeatureNameFor_MediaFeatureId = MediaFeatureId | (String & {});
 /**
  * A media query feature identifier.
  */
 export type MediaFeatureId =
+  /**
+   * The [width](https://w3c.github.io/csswg-drafts/mediaqueries-5/#width) media feature.
+   */
   | "width"
+  /**
+   * The [height](https://w3c.github.io/csswg-drafts/mediaqueries-5/#height) media feature.
+   */
   | "height"
+  /**
+   * The [aspect-ratio](https://w3c.github.io/csswg-drafts/mediaqueries-5/#aspect-ratio) media feature.
+   */
   | "aspect-ratio"
+  /**
+   * The [orientation](https://w3c.github.io/csswg-drafts/mediaqueries-5/#orientation) media feature.
+   */
   | "orientation"
+  /**
+   * The [overflow-block](https://w3c.github.io/csswg-drafts/mediaqueries-5/#overflow-block) media feature.
+   */
   | "overflow-block"
+  /**
+   * The [overflow-inline](https://w3c.github.io/csswg-drafts/mediaqueries-5/#overflow-inline) media feature.
+   */
   | "overflow-inline"
+  /**
+   * The [horizontal-viewport-segments](https://w3c.github.io/csswg-drafts/mediaqueries-5/#horizontal-viewport-segments) media feature.
+   */
   | "horizontal-viewport-segments"
+  /**
+   * The [vertical-viewport-segments](https://w3c.github.io/csswg-drafts/mediaqueries-5/#vertical-viewport-segments) media feature.
+   */
   | "vertical-viewport-segments"
+  /**
+   * The [display-mode](https://w3c.github.io/csswg-drafts/mediaqueries-5/#display-mode) media feature.
+   */
   | "display-mode"
+  /**
+   * The [resolution](https://w3c.github.io/csswg-drafts/mediaqueries-5/#resolution) media feature.
+   */
   | "resolution"
+  /**
+   * The [scan](https://w3c.github.io/csswg-drafts/mediaqueries-5/#scan) media feature.
+   */
   | "scan"
+  /**
+   * The [grid](https://w3c.github.io/csswg-drafts/mediaqueries-5/#grid) media feature.
+   */
   | "grid"
+  /**
+   * The [update](https://w3c.github.io/csswg-drafts/mediaqueries-5/#update) media feature.
+   */
   | "update"
+  /**
+   * The [environment-blending](https://w3c.github.io/csswg-drafts/mediaqueries-5/#environment-blending) media feature.
+   */
   | "environment-blending"
+  /**
+   * The [color](https://w3c.github.io/csswg-drafts/mediaqueries-5/#color) media feature.
+   */
   | "color"
+  /**
+   * The [color-index](https://w3c.github.io/csswg-drafts/mediaqueries-5/#color-index) media feature.
+   */
   | "color-index"
+  /**
+   * The [monochrome](https://w3c.github.io/csswg-drafts/mediaqueries-5/#monochrome) media feature.
+   */
   | "monochrome"
+  /**
+   * The [color-gamut](https://w3c.github.io/csswg-drafts/mediaqueries-5/#color-gamut) media feature.
+   */
   | "color-gamut"
+  /**
+   * The [dynamic-range](https://w3c.github.io/csswg-drafts/mediaqueries-5/#dynamic-range) media feature.
+   */
   | "dynamic-range"
+  /**
+   * The [inverted-colors](https://w3c.github.io/csswg-drafts/mediaqueries-5/#inverted-colors) media feature.
+   */
   | "inverted-colors"
+  /**
+   * The [pointer](https://w3c.github.io/csswg-drafts/mediaqueries-5/#pointer) media feature.
+   */
   | "pointer"
+  /**
+   * The [hover](https://w3c.github.io/csswg-drafts/mediaqueries-5/#hover) media feature.
+   */
   | "hover"
+  /**
+   * The [any-pointer](https://w3c.github.io/csswg-drafts/mediaqueries-5/#any-pointer) media feature.
+   */
   | "any-pointer"
+  /**
+   * The [any-hover](https://w3c.github.io/csswg-drafts/mediaqueries-5/#any-hover) media feature.
+   */
   | "any-hover"
+  /**
+   * The [nav-controls](https://w3c.github.io/csswg-drafts/mediaqueries-5/#nav-controls) media feature.
+   */
   | "nav-controls"
+  /**
+   * The [video-color-gamut](https://w3c.github.io/csswg-drafts/mediaqueries-5/#video-color-gamut) media feature.
+   */
   | "video-color-gamut"
+  /**
+   * The [video-dynamic-range](https://w3c.github.io/csswg-drafts/mediaqueries-5/#video-dynamic-range) media feature.
+   */
   | "video-dynamic-range"
+  /**
+   * The [scripting](https://w3c.github.io/csswg-drafts/mediaqueries-5/#scripting) media feature.
+   */
   | "scripting"
+  /**
+   * The [prefers-reduced-motion](https://w3c.github.io/csswg-drafts/mediaqueries-5/#prefers-reduced-motion) media feature.
+   */
   | "prefers-reduced-motion"
+  /**
+   * The [prefers-reduced-transparency](https://w3c.github.io/csswg-drafts/mediaqueries-5/#prefers-reduced-transparency) media feature.
+   */
   | "prefers-reduced-transparency"
+  /**
+   * The [prefers-contrast](https://w3c.github.io/csswg-drafts/mediaqueries-5/#prefers-contrast) media feature.
+   */
   | "prefers-contrast"
+  /**
+   * The [forced-colors](https://w3c.github.io/csswg-drafts/mediaqueries-5/#forced-colors) media feature.
+   */
   | "forced-colors"
+  /**
+   * The [prefers-color-scheme](https://w3c.github.io/csswg-drafts/mediaqueries-5/#prefers-color-scheme) media feature.
+   */
   | "prefers-color-scheme"
+  /**
+   * The [prefers-reduced-data](https://w3c.github.io/csswg-drafts/mediaqueries-5/#prefers-reduced-data) media feature.
+   */
   | "prefers-reduced-data"
+  /**
+   * The [device-width](https://w3c.github.io/csswg-drafts/mediaqueries-5/#device-width) media feature.
+   */
   | "device-width"
+  /**
+   * The [device-height](https://w3c.github.io/csswg-drafts/mediaqueries-5/#device-height) media feature.
+   */
   | "device-height"
+  /**
+   * The [device-aspect-ratio](https://w3c.github.io/csswg-drafts/mediaqueries-5/#device-aspect-ratio) media feature.
+   */
   | "device-aspect-ratio"
+  /**
+   * The non-standard -webkit-device-pixel-ratio media feature.
+   */
   | "-webkit-device-pixel-ratio"
+  /**
+   * The non-standard -moz-device-pixel-ratio media feature.
+   */
   | "-moz-device-pixel-ratio";
 /**
  * [media feature value](https://drafts.csswg.org/mediaqueries/#typedef-mf-value) within a media query.
@@ -256,34 +478,58 @@ export type MediaFeatureId =
  * See [MediaFeature](MediaFeature).
  */
 export type MediaFeatureValue =
+  /**
+   * A length value.
+   */
   | {
       type: "length";
       value: Length;
     }
+  /**
+   * A number value.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * An integer value.
+   */
   | {
       type: "integer";
       value: number;
     }
+  /**
+   * A boolean value.
+   */
   | {
       type: "boolean";
       value: boolean;
     }
+  /**
+   * A resolution.
+   */
   | {
       type: "resolution";
       value: Resolution;
     }
+  /**
+   * A ratio.
+   */
   | {
       type: "ratio";
       value: Ratio;
     }
+  /**
+   * An identifier.
+   */
   | {
       type: "ident";
       value: String;
     }
+  /**
+   * An environment variable reference.
+   */
   | {
       type: "env";
       value: EnvironmentVariable;
@@ -292,63 +538,216 @@ export type MediaFeatureValue =
  * A CSS [`<length>`](https://www.w3.org/TR/css-values-4/#lengths) value, with support for `calc()`.
  */
 export type Length =
+  /**
+   * An explicitly specified length value.
+   */
   | {
       type: "value";
       value: LengthValue;
     }
+  /**
+   * A computed length value using `calc()`.
+   */
   | {
       type: "calc";
       value: CalcFor_Length;
     };
 export type LengthUnit =
+  /**
+   * A length in pixels.
+   */
   | "px"
+  /**
+   * A length in inches. 1in = 96px.
+   */
   | "in"
+  /**
+   * A length in centimeters. 1cm = 96px / 2.54.
+   */
   | "cm"
+  /**
+   * A length in millimeters. 1mm = 1/10th of 1cm.
+   */
   | "mm"
+  /**
+   * A length in quarter-millimeters. 1Q = 1/40th of 1cm.
+   */
   | "q"
+  /**
+   * A length in points. 1pt = 1/72nd of 1in.
+   */
   | "pt"
+  /**
+   * A length in picas. 1pc = 1/6th of 1in.
+   */
   | "pc"
+  /**
+   * A length in the `em` unit. An `em` is equal to the computed value of the font-size property of the element on which it is used.
+   */
   | "em"
+  /**
+   * A length in the `rem` unit. A `rem` is equal to the computed value of the `em` unit on the root element.
+   */
   | "rem"
+  /**
+   * A length in `ex` unit. An `ex` is equal to the x-height of the font.
+   */
   | "ex"
+  /**
+   * A length in the `rex` unit. A `rex` is equal to the value of the `ex` unit on the root element.
+   */
   | "rex"
+  /**
+   * A length in the `ch` unit. A `ch` is equal to the width of the zero ("0") character in the current font.
+   */
   | "ch"
+  /**
+   * A length in the `rch` unit. An `rch` is equal to the value of the `ch` unit on the root element.
+   */
   | "rch"
+  /**
+   * A length in the `cap` unit. A `cap` is equal to the cap-height of the font.
+   */
   | "cap"
+  /**
+   * A length in the `rcap` unit. An `rcap` is equal to the value of the `cap` unit on the root element.
+   */
   | "rcap"
+  /**
+   * A length in the `ic` unit. An `ic` is equal to the width of the “水” (CJK water ideograph) character in the current font.
+   */
   | "ic"
+  /**
+   * A length in the `ric` unit. An `ric` is equal to the value of the `ic` unit on the root element.
+   */
   | "ric"
+  /**
+   * A length in the `lh` unit. An `lh` is equal to the computed value of the `line-height` property.
+   */
   | "lh"
+  /**
+   * A length in the `rlh` unit. An `rlh` is equal to the value of the `lh` unit on the root element.
+   */
   | "rlh"
+  /**
+   * A length in the `vw` unit. A `vw` is equal to 1% of the [viewport width](https://www.w3.org/TR/css-values-4/#ua-default-viewport-size).
+   */
   | "vw"
+  /**
+   * A length in the `lvw` unit. An `lvw` is equal to 1% of the [large viewport width](https://www.w3.org/TR/css-values-4/#large-viewport-size).
+   */
   | "lvw"
+  /**
+   * A length in the `svw` unit. An `svw` is equal to 1% of the [small viewport width](https://www.w3.org/TR/css-values-4/#small-viewport-size).
+   */
   | "svw"
+  /**
+   * A length in the `dvw` unit. An `dvw` is equal to 1% of the [dynamic viewport width](https://www.w3.org/TR/css-values-4/#dynamic-viewport-size).
+   */
   | "dvw"
+  /**
+   * A length in the `cqw` unit. An `cqw` is equal to 1% of the [query container](https://drafts.csswg.org/css-contain-3/#query-container) width.
+   */
   | "cqw"
+  /**
+   * A length in the `vh` unit. A `vh` is equal to 1% of the [viewport height](https://www.w3.org/TR/css-values-4/#ua-default-viewport-size).
+   */
   | "vh"
+  /**
+   * A length in the `lvh` unit. An `lvh` is equal to 1% of the [large viewport height](https://www.w3.org/TR/css-values-4/#large-viewport-size).
+   */
   | "lvh"
+  /**
+   * A length in the `svh` unit. An `svh` is equal to 1% of the [small viewport height](https://www.w3.org/TR/css-values-4/#small-viewport-size).
+   */
   | "svh"
+  /**
+   * A length in the `dvh` unit. An `dvh` is equal to 1% of the [dynamic viewport height](https://www.w3.org/TR/css-values-4/#dynamic-viewport-size).
+   */
   | "dvh"
+  /**
+   * A length in the `cqh` unit. An `cqh` is equal to 1% of the [query container](https://drafts.csswg.org/css-contain-3/#query-container) height.
+   */
   | "cqh"
+  /**
+   * A length in the `vi` unit. A `vi` is equal to 1% of the [viewport size](https://www.w3.org/TR/css-values-4/#ua-default-viewport-size) in the box's [inline axis](https://www.w3.org/TR/css-writing-modes-4/#inline-axis).
+   */
   | "vi"
+  /**
+   * A length in the `svi` unit. A `svi` is equal to 1% of the [small viewport size](https://www.w3.org/TR/css-values-4/#small-viewport-size) in the box's [inline axis](https://www.w3.org/TR/css-writing-modes-4/#inline-axis).
+   */
   | "svi"
+  /**
+   * A length in the `lvi` unit. A `lvi` is equal to 1% of the [large viewport size](https://www.w3.org/TR/css-values-4/#large-viewport-size) in the box's [inline axis](https://www.w3.org/TR/css-writing-modes-4/#inline-axis).
+   */
   | "lvi"
+  /**
+   * A length in the `dvi` unit. A `dvi` is equal to 1% of the [dynamic viewport size](https://www.w3.org/TR/css-values-4/#dynamic-viewport-size) in the box's [inline axis](https://www.w3.org/TR/css-writing-modes-4/#inline-axis).
+   */
   | "dvi"
+  /**
+   * A length in the `cqi` unit. An `cqi` is equal to 1% of the [query container](https://drafts.csswg.org/css-contain-3/#query-container) inline size.
+   */
   | "cqi"
+  /**
+   * A length in the `vb` unit. A `vb` is equal to 1% of the [viewport size](https://www.w3.org/TR/css-values-4/#ua-default-viewport-size) in the box's [block axis](https://www.w3.org/TR/css-writing-modes-4/#block-axis).
+   */
   | "vb"
+  /**
+   * A length in the `svb` unit. A `svb` is equal to 1% of the [small viewport size](https://www.w3.org/TR/css-values-4/#small-viewport-size) in the box's [block axis](https://www.w3.org/TR/css-writing-modes-4/#block-axis).
+   */
   | "svb"
+  /**
+   * A length in the `lvb` unit. A `lvb` is equal to 1% of the [large viewport size](https://www.w3.org/TR/css-values-4/#large-viewport-size) in the box's [block axis](https://www.w3.org/TR/css-writing-modes-4/#block-axis).
+   */
   | "lvb"
+  /**
+   * A length in the `dvb` unit. A `dvb` is equal to 1% of the [dynamic viewport size](https://www.w3.org/TR/css-values-4/#dynamic-viewport-size) in the box's [block axis](https://www.w3.org/TR/css-writing-modes-4/#block-axis).
+   */
   | "dvb"
+  /**
+   * A length in the `cqb` unit. An `cqb` is equal to 1% of the [query container](https://drafts.csswg.org/css-contain-3/#query-container) block size.
+   */
   | "cqb"
+  /**
+   * A length in the `vmin` unit. A `vmin` is equal to the smaller of `vw` and `vh`.
+   */
   | "vmin"
+  /**
+   * A length in the `svmin` unit. An `svmin` is equal to the smaller of `svw` and `svh`.
+   */
   | "svmin"
+  /**
+   * A length in the `lvmin` unit. An `lvmin` is equal to the smaller of `lvw` and `lvh`.
+   */
   | "lvmin"
+  /**
+   * A length in the `dvmin` unit. A `dvmin` is equal to the smaller of `dvw` and `dvh`.
+   */
   | "dvmin"
+  /**
+   * A length in the `cqmin` unit. An `cqmin` is equal to the smaller of `cqi` and `cqb`.
+   */
   | "cqmin"
+  /**
+   * A length in the `vmax` unit. A `vmax` is equal to the larger of `vw` and `vh`.
+   */
   | "vmax"
+  /**
+   * A length in the `svmax` unit. An `svmax` is equal to the larger of `svw` and `svh`.
+   */
   | "svmax"
+  /**
+   * A length in the `lvmax` unit. An `lvmax` is equal to the larger of `lvw` and `lvh`.
+   */
   | "lvmax"
+  /**
+   * A length in the `dvmax` unit. An `dvmax` is equal to the larger of `dvw` and `dvh`.
+   */
   | "dvmax"
+  /**
+   * A length in the `cqmax` unit. An `cqmin` is equal to the larger of `cqi` and `cqb`.
+   */
   | "cqmax";
 /**
  * A mathematical expression used within the [`calc()`](https://www.w3.org/TR/css-values-4/#calc-func) function.
@@ -356,30 +755,37 @@ export type LengthUnit =
  * This type supports generic value types. Values such as [Length](super::length::Length), [Percentage](super::percentage::Percentage), [Time](super::time::Time), and [Angle](super::angle::Angle) support `calc()` expressions.
  */
 export type CalcFor_Length =
+  /**
+   * A literal value.
+   */
   | {
       type: "value";
       value: Length;
     }
+  /**
+   * A literal number.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A sum of two calc expressions.
+   */
   | {
       type: "sum";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_Length, CalcFor_Length];
     }
+  /**
+   * A product of a number and another calc expression.
+   */
   | {
       type: "product";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [number, CalcFor_Length];
     }
+  /**
+   * A math function, such as `calc()`, `min()`, or `max()`.
+   */
   | {
       type: "function";
       value: MathFunctionFor_Length;
@@ -390,58 +796,72 @@ export type CalcFor_Length =
  * Math functions may be used in most properties and values that accept numeric values, including lengths, percentages, angles, times, etc.
  */
 export type MathFunctionFor_Length =
+  /**
+   * The [`calc()`](https://www.w3.org/TR/css-values-4/#calc-func) function.
+   */
   | {
       type: "calc";
       value: CalcFor_Length;
     }
+  /**
+   * The [`min()`](https://www.w3.org/TR/css-values-4/#funcdef-min) function.
+   */
   | {
       type: "min";
       value: CalcFor_Length[];
     }
+  /**
+   * The [`max()`](https://www.w3.org/TR/css-values-4/#funcdef-max) function.
+   */
   | {
       type: "max";
       value: CalcFor_Length[];
     }
+  /**
+   * The [`clamp()`](https://www.w3.org/TR/css-values-4/#funcdef-clamp) function.
+   */
   | {
       type: "clamp";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [CalcFor_Length, CalcFor_Length, CalcFor_Length];
     }
+  /**
+   * The [`round()`](https://www.w3.org/TR/css-values-4/#funcdef-round) function.
+   */
   | {
       type: "round";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [RoundingStrategy, CalcFor_Length, CalcFor_Length];
     }
+  /**
+   * The [`rem()`](https://www.w3.org/TR/css-values-4/#funcdef-rem) function.
+   */
   | {
       type: "rem";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_Length, CalcFor_Length];
     }
+  /**
+   * The [`mod()`](https://www.w3.org/TR/css-values-4/#funcdef-mod) function.
+   */
   | {
       type: "mod";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_Length, CalcFor_Length];
     }
+  /**
+   * The [`abs()`](https://drafts.csswg.org/css-values-4/#funcdef-abs) function.
+   */
   | {
       type: "abs";
       value: CalcFor_Length;
     }
+  /**
+   * The [`sign()`](https://drafts.csswg.org/css-values-4/#funcdef-sign) function.
+   */
   | {
       type: "sign";
       value: CalcFor_Length;
     }
+  /**
+   * The [`hypot()`](https://drafts.csswg.org/css-values-4/#funcdef-hypot) function.
+   */
   | {
       type: "hypot";
       value: CalcFor_Length[];
@@ -449,82 +869,143 @@ export type MathFunctionFor_Length =
 /**
  * A [rounding strategy](https://www.w3.org/TR/css-values-4/#typedef-rounding-strategy), as used in the `round()` function.
  */
-export type RoundingStrategy = "nearest" | "up" | "down" | "to-zero";
+export type RoundingStrategy =
+  /**
+   * Round to the nearest integer.
+   */
+  | "nearest"
+  /**
+   * Round up (ceil).
+   */
+  | "up"
+  /**
+   * Round down (floor).
+   */
+  | "down"
+  /**
+   * Round toward zero (truncate).
+   */
+  | "to-zero";
 /**
  * A CSS [`<resolution>`](https://www.w3.org/TR/css-values-4/#resolution) value.
  */
 export type Resolution =
+  /**
+   * A resolution in dots per inch.
+   */
   | {
       type: "dpi";
       value: number;
     }
+  /**
+   * A resolution in dots per centimeter.
+   */
   | {
       type: "dpcm";
       value: number;
     }
+  /**
+   * A resolution in dots per px.
+   */
   | {
       type: "dppx";
       value: number;
     };
 /**
  * A CSS [`<ratio>`](https://www.w3.org/TR/css-values-4/#ratios) value, representing the ratio of two numeric values.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Ratio = [number, number];
 /**
  * A raw CSS token, or a parsed value.
  */
 export type TokenOrValue =
+  /**
+   * A token.
+   */
   | {
       type: "token";
       value: Token;
     }
+  /**
+   * A parsed CSS color.
+   */
   | {
       type: "color";
       value: CssColor;
     }
+  /**
+   * A color with unresolved components.
+   */
   | {
       type: "unresolved-color";
       value: UnresolvedColor;
     }
+  /**
+   * A parsed CSS url.
+   */
   | {
       type: "url";
       value: Url;
     }
+  /**
+   * A CSS variable reference.
+   */
   | {
       type: "var";
       value: Variable;
     }
+  /**
+   * A CSS environment variable reference.
+   */
   | {
       type: "env";
       value: EnvironmentVariable;
     }
+  /**
+   * A custom CSS function.
+   */
   | {
       type: "function";
       value: Function;
     }
+  /**
+   * A length.
+   */
   | {
       type: "length";
       value: LengthValue;
     }
+  /**
+   * An angle.
+   */
   | {
       type: "angle";
       value: Angle;
     }
+  /**
+   * A time.
+   */
   | {
       type: "time";
       value: Time;
     }
+  /**
+   * A resolution.
+   */
   | {
       type: "resolution";
       value: Resolution;
     }
+  /**
+   * A dashed ident.
+   */
   | {
       type: "dashed-ident";
       value: String;
     }
+  /**
+   * An animation name.
+   */
   | {
       type: "animation-name";
       value: AnimationName;
@@ -533,34 +1014,68 @@ export type TokenOrValue =
  * A raw CSS token.
  */
 export type Token =
+  /**
+   * A [`<ident-token>`](https://drafts.csswg.org/css-syntax/#ident-token-diagram)
+   */
   | {
       type: "ident";
       value: String;
     }
+  /**
+   * A [`<at-keyword-token>`](https://drafts.csswg.org/css-syntax/#at-keyword-token-diagram)
+   *
+   * The value does not include the `@` marker.
+   */
   | {
       type: "at-keyword";
       value: String;
     }
+  /**
+   * A [`<hash-token>`](https://drafts.csswg.org/css-syntax/#hash-token-diagram) with the type flag set to "unrestricted"
+   *
+   * The value does not include the `#` marker.
+   */
   | {
       type: "hash";
       value: String;
     }
+  /**
+   * A [`<hash-token>`](https://drafts.csswg.org/css-syntax/#hash-token-diagram) with the type flag set to "id"
+   *
+   * The value does not include the `#` marker.
+   */
   | {
       type: "id-hash";
       value: String;
     }
+  /**
+   * A [`<string-token>`](https://drafts.csswg.org/css-syntax/#string-token-diagram)
+   *
+   * The value does not include the quotes.
+   */
   | {
       type: "string";
       value: String;
     }
+  /**
+   * A [`<url-token>`](https://drafts.csswg.org/css-syntax/#url-token-diagram)
+   *
+   * The value does not include the `url(` `)` markers.  Note that `url( <string-token> )` is represented by a `Function` token.
+   */
   | {
       type: "unquoted-url";
       value: String;
     }
+  /**
+   * A `<delim-token>`
+   */
   | {
       type: "delim";
       value: string;
     }
+  /**
+   * A [`<number-token>`](https://drafts.csswg.org/css-syntax/#number-token-diagram)
+   */
   | {
       type: "number";
       /**
@@ -568,6 +1083,9 @@ export type Token =
        */
       value: number;
     }
+  /**
+   * A [`<percentage-token>`](https://drafts.csswg.org/css-syntax/#percentage-token-diagram)
+   */
   | {
       type: "percentage";
       /**
@@ -575,6 +1093,9 @@ export type Token =
        */
       value: number;
     }
+  /**
+   * A [`<dimension-token>`](https://drafts.csswg.org/css-syntax/#dimension-token-diagram)
+   */
   | {
       type: "dimension";
       /**
@@ -586,71 +1107,150 @@ export type Token =
        */
       value: number;
     }
+  /**
+   * A [`<whitespace-token>`](https://drafts.csswg.org/css-syntax/#whitespace-token-diagram)
+   */
   | {
       type: "white-space";
       value: String;
     }
+  /**
+   * A comment.
+   *
+   * The CSS Syntax spec does not generate tokens for comments, But we do, because we can (borrowed &str makes it cheap).
+   *
+   * The value does not include the `/*` `* /` markers.
+   */
   | {
       type: "comment";
       value: String;
     }
+  /**
+   * A `:` `<colon-token>`
+   */
   | {
       type: "colon";
     }
+  /**
+   * A `;` `<semicolon-token>`
+   */
   | {
       type: "semicolon";
     }
+  /**
+   * A `,` `<comma-token>`
+   */
   | {
       type: "comma";
     }
+  /**
+   * A `~=` [`<include-match-token>`](https://drafts.csswg.org/css-syntax/#include-match-token-diagram)
+   */
   | {
       type: "include-match";
     }
+  /**
+   * A `|=` [`<dash-match-token>`](https://drafts.csswg.org/css-syntax/#dash-match-token-diagram)
+   */
   | {
       type: "dash-match";
     }
+  /**
+   * A `^=` [`<prefix-match-token>`](https://drafts.csswg.org/css-syntax/#prefix-match-token-diagram)
+   */
   | {
       type: "prefix-match";
     }
+  /**
+   * A `$=` [`<suffix-match-token>`](https://drafts.csswg.org/css-syntax/#suffix-match-token-diagram)
+   */
   | {
       type: "suffix-match";
     }
+  /**
+   * A `*=` [`<substring-match-token>`](https://drafts.csswg.org/css-syntax/#substring-match-token-diagram)
+   */
   | {
       type: "substring-match";
     }
+  /**
+   * A `<!--` [`<CDO-token>`](https://drafts.csswg.org/css-syntax/#CDO-token-diagram)
+   */
   | {
       type: "cdo";
     }
+  /**
+   * A `-->` [`<CDC-token>`](https://drafts.csswg.org/css-syntax/#CDC-token-diagram)
+   */
   | {
       type: "cdc";
     }
+  /**
+   * A [`<function-token>`](https://drafts.csswg.org/css-syntax/#function-token-diagram)
+   *
+   * The value (name) does not include the `(` marker.
+   */
   | {
       type: "function";
       value: String;
     }
+  /**
+   * A `<(-token>`
+   */
   | {
       type: "parenthesis-block";
     }
+  /**
+   * A `<[-token>`
+   */
   | {
       type: "square-bracket-block";
     }
+  /**
+   * A `<{-token>`
+   */
   | {
       type: "curly-bracket-block";
     }
+  /**
+   * A `<bad-url-token>`
+   *
+   * This token always indicates a parse error.
+   */
   | {
       type: "bad-url";
       value: String;
     }
+  /**
+   * A `<bad-string-token>`
+   *
+   * This token always indicates a parse error.
+   */
   | {
       type: "bad-string";
       value: String;
     }
+  /**
+   * A `<)-token>`
+   *
+   * When obtained from one of the `Parser::next*` methods, this token is always unmatched and indicates a parse error.
+   */
   | {
       type: "close-parenthesis";
     }
+  /**
+   * A `<]-token>`
+   *
+   * When obtained from one of the `Parser::next*` methods, this token is always unmatched and indicates a parse error.
+   */
   | {
       type: "close-square-bracket";
     }
+  /**
+   * A `<}-token>`
+   *
+   * When obtained from one of the `Parser::next*` methods, this token is always unmatched and indicates a parse error.
+   */
   | {
       type: "close-curly-bracket";
     };
@@ -665,29 +1265,36 @@ export type CssColor = CurrentColor | RGBColor | LABColor | PredefinedColor | Fl
 export type CurrentColor = {
   type: "currentcolor";
 };
-export type RGBColor = {
+export type RGBColor =
   /**
-   * The alpha component.
+   * A color in the [`RGB`](https://w3c.github.io/csswg-drafts/css-color-4/#rgb-functions) color space. Components are in the 0-255 range.
    */
-  alpha: number;
-  /**
-   * The blue component.
-   */
-  b: number;
-  /**
-   * The green component.
-   */
-  g: number;
-  /**
-   * The red component.
-   */
-  r: number;
-  type: "rgb";
-};
+  {
+    /**
+     * The alpha component.
+     */
+    alpha: number;
+    /**
+     * The blue component.
+     */
+    b: number;
+    /**
+     * The green component.
+     */
+    g: number;
+    /**
+     * The red component.
+     */
+    r: number;
+    type: "rgb";
+  };
 /**
  * A color in a LAB color space, including the `lab()`, `lch()`, `oklab()`, and `oklch()` functions.
  */
 export type LABColor =
+  /**
+   * A `lab()` color.
+   */
   | {
       /**
        * The a component.
@@ -707,6 +1314,9 @@ export type LABColor =
       l: number;
       type: "lab";
     }
+  /**
+   * An `lch()` color.
+   */
   | {
       /**
        * The alpha component.
@@ -726,6 +1336,9 @@ export type LABColor =
       l: number;
       type: "lch";
     }
+  /**
+   * An `oklab()` color.
+   */
   | {
       /**
        * The a component.
@@ -745,6 +1358,9 @@ export type LABColor =
       l: number;
       type: "oklab";
     }
+  /**
+   * An `oklch()` color.
+   */
   | {
       /**
        * The alpha component.
@@ -768,6 +1384,9 @@ export type LABColor =
  * A color in a predefined color space, e.g. `display-p3`.
  */
 export type PredefinedColor =
+  /**
+   * A color in the `srgb` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -787,6 +1406,9 @@ export type PredefinedColor =
       r: number;
       type: "srgb";
     }
+  /**
+   * A color in the `srgb-linear` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -806,6 +1428,9 @@ export type PredefinedColor =
       r: number;
       type: "srgb-linear";
     }
+  /**
+   * A color in the `display-p3` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -825,6 +1450,9 @@ export type PredefinedColor =
       r: number;
       type: "display-p3";
     }
+  /**
+   * A color in the `a98-rgb` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -844,6 +1472,9 @@ export type PredefinedColor =
       r: number;
       type: "a98-rgb";
     }
+  /**
+   * A color in the `prophoto-rgb` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -863,6 +1494,9 @@ export type PredefinedColor =
       r: number;
       type: "prophoto-rgb";
     }
+  /**
+   * A color in the `rec2020` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -882,6 +1516,9 @@ export type PredefinedColor =
       r: number;
       type: "rec2020";
     }
+  /**
+   * A color in the `xyz-d50` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -901,6 +1538,9 @@ export type PredefinedColor =
        */
       z: number;
     }
+  /**
+   * A color in the `xyz-d65` color space.
+   */
   | {
       /**
        * The alpha component.
@@ -924,6 +1564,9 @@ export type PredefinedColor =
  * A floating point representation of color types that are usually stored as RGBA. These are used when there are any `none` components, which are represented as NaN.
  */
 export type FloatColor =
+  /**
+   * An RGB color.
+   */
   | {
       /**
        * The alpha component.
@@ -943,6 +1586,9 @@ export type FloatColor =
       r: number;
       type: "rgb";
     }
+  /**
+   * An HSL color.
+   */
   | {
       /**
        * The alpha component.
@@ -962,6 +1608,9 @@ export type FloatColor =
       s: number;
       type: "hsl";
     }
+  /**
+   * An HWB color.
+   */
   | {
       /**
        * The alpha component.
@@ -990,52 +1639,181 @@ export type LightDark = {
  * A CSS [system color](https://drafts.csswg.org/css-color/#css-system-colors) keyword.
  */
 export type SystemColor =
+  /**
+   * Background of accented user interface controls.
+   */
   | "accentcolor"
+  /**
+   * Text of accented user interface controls.
+   */
   | "accentcolortext"
+  /**
+   * Text in active links. For light backgrounds, traditionally red.
+   */
   | "activetext"
+  /**
+   * The base border color for push buttons.
+   */
   | "buttonborder"
+  /**
+   * The face background color for push buttons.
+   */
   | "buttonface"
+  /**
+   * Text on push buttons.
+   */
   | "buttontext"
+  /**
+   * Background of application content or documents.
+   */
   | "canvas"
+  /**
+   * Text in application content or documents.
+   */
   | "canvastext"
+  /**
+   * Background of input fields.
+   */
   | "field"
+  /**
+   * Text in input fields.
+   */
   | "fieldtext"
+  /**
+   * Disabled text. (Often, but not necessarily, gray.)
+   */
   | "graytext"
+  /**
+   * Background of selected text, for example from ::selection.
+   */
   | "highlight"
+  /**
+   * Text of selected text.
+   */
   | "highlighttext"
+  /**
+   * Text in non-active, non-visited links. For light backgrounds, traditionally blue.
+   */
   | "linktext"
+  /**
+   * Background of text that has been specially marked (such as by the HTML mark element).
+   */
   | "mark"
+  /**
+   * Text that has been specially marked (such as by the HTML mark element).
+   */
   | "marktext"
+  /**
+   * Background of selected items, for example a selected checkbox.
+   */
   | "selecteditem"
+  /**
+   * Text of selected items.
+   */
   | "selecteditemtext"
+  /**
+   * Text in visited links. For light backgrounds, traditionally purple.
+   */
   | "visitedtext"
+  /**
+   * Active window border. Same as ButtonBorder.
+   */
   | "activeborder"
+  /**
+   * Active window caption. Same as Canvas.
+   */
   | "activecaption"
+  /**
+   * Background color of multiple document interface. Same as Canvas.
+   */
   | "appworkspace"
+  /**
+   * Desktop background. Same as Canvas.
+   */
   | "background"
+  /**
+   * The color of the border facing the light source for 3-D elements that appear 3-D due to one layer of surrounding border. Same as ButtonFace.
+   */
   | "buttonhighlight"
+  /**
+   * The color of the border away from the light source for 3-D elements that appear 3-D due to one layer of surrounding border. Same as ButtonFace.
+   */
   | "buttonshadow"
+  /**
+   * Text in caption, size box, and scrollbar arrow box. Same as CanvasText.
+   */
   | "captiontext"
+  /**
+   * Inactive window border. Same as ButtonBorder.
+   */
   | "inactiveborder"
+  /**
+   * Inactive window caption. Same as Canvas.
+   */
   | "inactivecaption"
+  /**
+   * Color of text in an inactive caption. Same as GrayText.
+   */
   | "inactivecaptiontext"
+  /**
+   * Background color for tooltip controls. Same as Canvas.
+   */
   | "infobackground"
+  /**
+   * Text color for tooltip controls. Same as CanvasText.
+   */
   | "infotext"
+  /**
+   * Menu background. Same as Canvas.
+   */
   | "menu"
+  /**
+   * Text in menus. Same as CanvasText.
+   */
   | "menutext"
+  /**
+   * Scroll bar gray area. Same as Canvas.
+   */
   | "scrollbar"
+  /**
+   * The color of the darker (generally outer) of the two borders away from the light source for 3-D elements that appear 3-D due to two concentric layers of surrounding border. Same as ButtonBorder.
+   */
   | "threeddarkshadow"
+  /**
+   * The face background color for 3-D elements that appear 3-D due to two concentric layers of surrounding border. Same as ButtonFace.
+   */
   | "threedface"
+  /**
+   * The color of the lighter (generally outer) of the two borders facing the light source for 3-D elements that appear 3-D due to two concentric layers of surrounding border. Same as ButtonBorder.
+   */
   | "threedhighlight"
+  /**
+   * The color of the darker (generally inner) of the two borders facing the light source for 3-D elements that appear 3-D due to two concentric layers of surrounding border. Same as ButtonBorder.
+   */
   | "threedlightshadow"
+  /**
+   * The color of the lighter (generally inner) of the two borders away from the light source for 3-D elements that appear 3-D due to two concentric layers of surrounding border. Same as ButtonBorder.
+   */
   | "threedshadow"
+  /**
+   * Window background. Same as Canvas.
+   */
   | "window"
+  /**
+   * Window frame. Same as ButtonBorder.
+   */
   | "windowframe"
+  /**
+   * Text in windows. Same as CanvasText.
+   */
   | "windowtext";
 /**
  * A color value with an unresolved alpha value (e.g. a variable). These can be converted from the modern slash syntax to older comma syntax. This can only be done when the only unresolved component is the alpha since variables can resolve to multiple tokens.
  */
 export type UnresolvedColor =
+  /**
+   * An rgb() color.
+   */
   | {
       /**
        * The unresolved alpha component.
@@ -1055,6 +1833,9 @@ export type UnresolvedColor =
       r: number;
       type: "rgb";
     }
+  /**
+   * An hsl() color.
+   */
   | {
       /**
        * The unresolved alpha component.
@@ -1074,6 +1855,9 @@ export type UnresolvedColor =
       s: number;
       type: "hsl";
     }
+  /**
+   * The light-dark() function.
+   */
   | {
       /**
        * The dark value.
@@ -1091,13 +1875,22 @@ export type UnresolvedColor =
  * See [Composes](Composes).
  */
 export type Specifier =
+  /**
+   * The referenced name is global.
+   */
   | {
       type: "global";
     }
+  /**
+   * The referenced name comes from the specified file.
+   */
   | {
       type: "file";
       value: String;
     }
+  /**
+   * The referenced name comes from a source index (used during bundling).
+   */
   | {
       type: "source-index";
       value: number;
@@ -1108,18 +1901,30 @@ export type Specifier =
  * Angles may be explicit or computed by `calc()`, but are always stored and serialized as their computed value.
  */
 export type Angle =
+  /**
+   * An angle in degrees. There are 360 degrees in a full circle.
+   */
   | {
       type: "deg";
       value: number;
     }
+  /**
+   * An angle in radians. There are 2π radians in a full circle.
+   */
   | {
       type: "rad";
       value: number;
     }
+  /**
+   * An angle in gradians. There are 400 gradians in a full circle.
+   */
   | {
       type: "grad";
       value: number;
     }
+  /**
+   * An angle in turns. There is 1 turn in a full circle.
+   */
   | {
       type: "turn";
       value: number;
@@ -1130,10 +1935,16 @@ export type Angle =
  * Time values may be explicit or computed by `calc()`, but are always stored and serialized as their computed value.
  */
 export type Time =
+  /**
+   * A time in seconds.
+   */
   | {
       type: "seconds";
       value: number;
     }
+  /**
+   * A time in milliseconds.
+   */
   | {
       type: "milliseconds";
       value: number;
@@ -1142,13 +1953,22 @@ export type Time =
  * A value for the [animation-name](https://drafts.csswg.org/css-animations/#animation-name) property.
  */
 export type AnimationName =
+  /**
+   * The `none` keyword.
+   */
   | {
       type: "none";
     }
+  /**
+   * An identifier of a `@keyframes` rule.
+   */
   | {
       type: "ident";
       value: String;
     }
+  /**
+   * A `<string>` name of a `@keyframes` rule.
+   */
   | {
       type: "string";
       value: String;
@@ -1157,10 +1977,16 @@ export type AnimationName =
  * A CSS environment variable name.
  */
 export type EnvironmentVariableName =
+  /**
+   * A UA-defined environment variable.
+   */
   | {
       type: "ua";
       value: UAEnvironmentVariable;
     }
+  /**
+   * A custom author-defined environment variable.
+   */
   | {
       /**
        * CSS modules extension: the filename where the variable is defined. Only enabled when the CSS modules `dashed_idents` option is turned on.
@@ -1172,6 +1998,9 @@ export type EnvironmentVariableName =
       ident: String;
       type: "custom";
     }
+  /**
+   * An unknown environment variable.
+   */
   | {
       type: "unknown";
       value: String;
@@ -1180,45 +2009,123 @@ export type EnvironmentVariableName =
  * A UA-defined environment variable name.
  */
 export type UAEnvironmentVariable =
+  /**
+   * The safe area inset from the top of the viewport.
+   */
   | "safe-area-inset-top"
+  /**
+   * The safe area inset from the right of the viewport.
+   */
   | "safe-area-inset-right"
+  /**
+   * The safe area inset from the bottom of the viewport.
+   */
   | "safe-area-inset-bottom"
+  /**
+   * The safe area inset from the left of the viewport.
+   */
   | "safe-area-inset-left"
+  /**
+   * The viewport segment width.
+   */
   | "viewport-segment-width"
+  /**
+   * The viewport segment height.
+   */
   | "viewport-segment-height"
+  /**
+   * The viewport segment top position.
+   */
   | "viewport-segment-top"
+  /**
+   * The viewport segment left position.
+   */
   | "viewport-segment-left"
+  /**
+   * The viewport segment bottom position.
+   */
   | "viewport-segment-bottom"
+  /**
+   * The viewport segment right position.
+   */
   | "viewport-segment-right";
 /**
  * A [comparator](https://drafts.csswg.org/mediaqueries/#typedef-mf-comparison) within a media query.
  */
-export type MediaFeatureComparison = "equal" | "greater-than" | "greater-than-equal" | "less-than" | "less-than-equal";
+export type MediaFeatureComparison =
+  /**
+   * `=`
+   */
+  | "equal"
+  /**
+   * `>`
+   */
+  | "greater-than"
+  /**
+   * `>=`
+   */
+  | "greater-than-equal"
+  /**
+   * `<`
+   */
+  | "less-than"
+  /**
+   * `<=`
+   */
+  | "less-than-equal";
 /**
  * A binary `and` or `or` operator.
  */
-export type Operator = "and" | "or";
+export type Operator =
+  /**
+   * The `and` operator.
+   */
+  | "and"
+  /**
+   * The `or` operator.
+   */
+  | "or";
 export type MediaType = string;
 /**
  * A [media query qualifier](https://drafts.csswg.org/mediaqueries/#mq-prefix).
  */
-export type Qualifier = "only" | "not";
+export type Qualifier =
+  /**
+   * Prevents older browsers from matching the media query.
+   */
+  | "only"
+  /**
+   * Negates a media query.
+   */
+  | "not";
 /**
  * A [`<supports-condition>`](https://drafts.csswg.org/css-conditional-3/#typedef-supports-condition), as used in the `@supports` and `@import` rules.
  */
 export type SupportsCondition =
+  /**
+   * A `not` expression.
+   */
   | {
       type: "not";
       value: SupportsCondition;
     }
+  /**
+   * An `and` expression.
+   */
   | {
       type: "and";
       value: SupportsCondition[];
     }
+  /**
+   * An `or` expression.
+   */
   | {
       type: "or";
       value: SupportsCondition[];
     }
+  /**
+   * A declaration to evaluate.
+   */
   | {
       /**
        * The property id for the declaration.
@@ -1230,10 +2137,16 @@ export type SupportsCondition =
        */
       value: String;
     }
+  /**
+   * A selector to evaluate.
+   */
   | {
       type: "selector";
       value: String;
     }
+  /**
+   * An unknown condition.
+   */
   | {
       type: "unknown";
       value: String;
@@ -3905,17 +4818,29 @@ export type Declaration =
  * A CSS [`<image>`](https://www.w3.org/TR/css-images-3/#image-values) value.
  */
 export type Image =
+  /**
+   * The `none` keyword.
+   */
   | {
       type: "none";
     }
+  /**
+   * A `url()`.
+   */
   | {
       type: "url";
       value: Url;
     }
+  /**
+   * A gradient.
+   */
   | {
       type: "gradient";
       value: Gradient;
     }
+  /**
+   * An `image-set()`.
+   */
   | {
       type: "image-set";
       value: ImageSet;
@@ -3924,6 +4849,9 @@ export type Image =
  * A CSS [`<gradient>`](https://www.w3.org/TR/css-images-3/#gradients) value.
  */
 export type Gradient =
+  /**
+   * A `linear-gradient()`, and its vendor prefix.
+   */
   | {
       /**
        * The direction of the gradient.
@@ -3939,6 +4867,9 @@ export type Gradient =
        */
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * A `repeating-linear-gradient()`, and its vendor prefix.
+   */
   | {
       /**
        * The direction of the gradient.
@@ -3954,6 +4885,9 @@ export type Gradient =
        */
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * A `radial-gradient()`, and its vendor prefix.
+   */
   | {
       /**
        * The color stops and transition hints for the gradient.
@@ -3973,6 +4907,9 @@ export type Gradient =
        */
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * A `repeating-radial-gradient`, and its vendor prefix.
+   */
   | {
       /**
        * The color stops and transition hints for the gradient.
@@ -3992,6 +4929,9 @@ export type Gradient =
        */
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * A `conic-gradient()`.
+   */
   | {
       /**
        * The angle of the gradient.
@@ -4007,6 +4947,9 @@ export type Gradient =
       position: Position;
       type: "conic";
     }
+  /**
+   * A `repeating-conic-gradient()`.
+   */
   | {
       /**
        * The angle of the gradient.
@@ -4022,9 +4965,11 @@ export type Gradient =
       position: Position;
       type: "repeating-conic";
     }
-  | (
+  /**
+   * A linear `-webkit-gradient()`.
+   */
+  | ((
       | {
-          type: "webkit-gradient";
           /**
            * The starting point of the gradient.
            */
@@ -4039,8 +4984,10 @@ export type Gradient =
            */
           to: WebKitGradientPoint;
         }
+      /**
+       * A radial `-webkit-gradient()`.
+       */
       | {
-          type: "webkit-gradient";
           /**
            * The starting point of the gradient.
            */
@@ -4063,25 +5010,39 @@ export type Gradient =
            */
           to: WebKitGradientPoint;
         }
-    );
+    ) & {
+      type: "webkit-gradient";
+    });
 /**
  * The direction of a CSS `linear-gradient()`.
  *
  * See [LinearGradient](LinearGradient).
  */
 export type LineDirection =
+  /**
+   * An angle.
+   */
   | {
       type: "angle";
       value: Angle;
     }
+  /**
+   * A horizontal position keyword, e.g. `left` or `right.
+   */
   | {
       type: "horizontal";
       value: HorizontalPositionKeyword;
     }
+  /**
+   * A vertical posision keyword, e.g. `top` or `bottom`.
+   */
   | {
       type: "vertical";
       value: VerticalPositionKeyword;
     }
+  /**
+   * A corner, e.g. `bottom left` or `top right`.
+   */
   | {
       /**
        * A horizontal position keyword, e.g. `left` or `right.
@@ -4096,17 +5057,36 @@ export type LineDirection =
 /**
  * A horizontal position keyword.
  */
-export type HorizontalPositionKeyword = "left" | "right";
+export type HorizontalPositionKeyword =
+  /**
+   * The `left` keyword.
+   */
+  | "left"
+  /**
+   * The `right` keyword.
+   */
+  | "right";
 /**
  * A vertical position keyword.
  */
-export type VerticalPositionKeyword = "top" | "bottom";
+export type VerticalPositionKeyword =
+  /**
+   * The `top` keyword.
+   */
+  | "top"
+  /**
+   * The `bottom` keyword.
+   */
+  | "bottom";
 /**
  * Either a color stop or interpolation hint within a gradient.
  *
  * This type is generic, and items may be either a [LengthPercentage](super::length::LengthPercentage) or [Angle](super::angle::Angle) depending on what type of gradient it is within.
  */
 export type GradientItemFor_DimensionPercentageFor_LengthValue =
+  /**
+   * A color stop.
+   */
   | {
       /**
        * The color of the color stop.
@@ -4118,6 +5098,9 @@ export type GradientItemFor_DimensionPercentageFor_LengthValue =
       position?: DimensionPercentageFor_LengthValue | null;
       type: "color-stop";
     }
+  /**
+   * A color interpolation hint.
+   */
   | {
       type: "hint";
       value: DimensionPercentageFor_LengthValue;
@@ -4128,14 +5111,23 @@ export type GradientItemFor_DimensionPercentageFor_LengthValue =
  * <https://drafts.csswg.org/css-values-4/#mixed-percentages>
  */
 export type DimensionPercentageFor_LengthValue =
+  /**
+   * An explicit dimension value.
+   */
   | {
       type: "dimension";
       value: LengthValue;
     }
+  /**
+   * A percentage.
+   */
   | {
       type: "percentage";
       value: number;
     }
+  /**
+   * A `calc()` expression.
+   */
   | {
       type: "calc";
       value: CalcFor_DimensionPercentageFor_LengthValue;
@@ -4146,30 +5138,37 @@ export type DimensionPercentageFor_LengthValue =
  * This type supports generic value types. Values such as [Length](super::length::Length), [Percentage](super::percentage::Percentage), [Time](super::time::Time), and [Angle](super::angle::Angle) support `calc()` expressions.
  */
 export type CalcFor_DimensionPercentageFor_LengthValue =
+  /**
+   * A literal value.
+   */
   | {
       type: "value";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A literal number.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A sum of two calc expressions.
+   */
   | {
       type: "sum";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_LengthValue, CalcFor_DimensionPercentageFor_LengthValue];
     }
+  /**
+   * A product of a number and another calc expression.
+   */
   | {
       type: "product";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [number, CalcFor_DimensionPercentageFor_LengthValue];
     }
+  /**
+   * A math function, such as `calc()`, `min()`, or `max()`.
+   */
   | {
       type: "function";
       value: MathFunctionFor_DimensionPercentageFor_LengthValue;
@@ -4180,62 +5179,76 @@ export type CalcFor_DimensionPercentageFor_LengthValue =
  * Math functions may be used in most properties and values that accept numeric values, including lengths, percentages, angles, times, etc.
  */
 export type MathFunctionFor_DimensionPercentageFor_LengthValue =
+  /**
+   * The [`calc()`](https://www.w3.org/TR/css-values-4/#calc-func) function.
+   */
   | {
       type: "calc";
       value: CalcFor_DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The [`min()`](https://www.w3.org/TR/css-values-4/#funcdef-min) function.
+   */
   | {
       type: "min";
       value: CalcFor_DimensionPercentageFor_LengthValue[];
     }
+  /**
+   * The [`max()`](https://www.w3.org/TR/css-values-4/#funcdef-max) function.
+   */
   | {
       type: "max";
       value: CalcFor_DimensionPercentageFor_LengthValue[];
     }
+  /**
+   * The [`clamp()`](https://www.w3.org/TR/css-values-4/#funcdef-clamp) function.
+   */
   | {
       type: "clamp";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [
         CalcFor_DimensionPercentageFor_LengthValue,
         CalcFor_DimensionPercentageFor_LengthValue,
         CalcFor_DimensionPercentageFor_LengthValue
       ];
     }
+  /**
+   * The [`round()`](https://www.w3.org/TR/css-values-4/#funcdef-round) function.
+   */
   | {
       type: "round";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [RoundingStrategy, CalcFor_DimensionPercentageFor_LengthValue, CalcFor_DimensionPercentageFor_LengthValue];
     }
+  /**
+   * The [`rem()`](https://www.w3.org/TR/css-values-4/#funcdef-rem) function.
+   */
   | {
       type: "rem";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_LengthValue, CalcFor_DimensionPercentageFor_LengthValue];
     }
+  /**
+   * The [`mod()`](https://www.w3.org/TR/css-values-4/#funcdef-mod) function.
+   */
   | {
       type: "mod";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_LengthValue, CalcFor_DimensionPercentageFor_LengthValue];
     }
+  /**
+   * The [`abs()`](https://drafts.csswg.org/css-values-4/#funcdef-abs) function.
+   */
   | {
       type: "abs";
       value: CalcFor_DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The [`sign()`](https://drafts.csswg.org/css-values-4/#funcdef-sign) function.
+   */
   | {
       type: "sign";
       value: CalcFor_DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The [`hypot()`](https://drafts.csswg.org/css-values-4/#funcdef-hypot) function.
+   */
   | {
       type: "hypot";
       value: CalcFor_DimensionPercentageFor_LengthValue[];
@@ -4246,13 +5259,22 @@ export type MathFunctionFor_DimensionPercentageFor_LengthValue =
  * This type is generic over side keywords.
  */
 export type PositionComponentFor_HorizontalPositionKeyword =
+  /**
+   * The `center` keyword.
+   */
   | {
       type: "center";
     }
+  /**
+   * A length or percentage from the top-left corner of the box.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A side keyword with an optional offset.
+   */
   | {
       /**
        * Offset from the side.
@@ -4270,13 +5292,22 @@ export type PositionComponentFor_HorizontalPositionKeyword =
  * This type is generic over side keywords.
  */
 export type PositionComponentFor_VerticalPositionKeyword =
+  /**
+   * The `center` keyword.
+   */
   | {
       type: "center";
     }
+  /**
+   * A length or percentage from the top-left corner of the box.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A side keyword with an optional offset.
+   */
   | {
       /**
        * Offset from the side.
@@ -4294,10 +5325,16 @@ export type PositionComponentFor_VerticalPositionKeyword =
  * See [RadialGradient](RadialGradient).
  */
 export type EndingShape =
+  /**
+   * An ellipse.
+   */
   | {
       type: "ellipse";
       value: Ellipse;
     }
+  /**
+   * A circle.
+   */
   | {
       type: "circle";
       value: Circle;
@@ -4308,6 +5345,9 @@ export type EndingShape =
  * See [RadialGradient](RadialGradient).
  */
 export type Ellipse =
+  /**
+   * An ellipse with a specified horizontal and vertical radius.
+   */
   | {
       type: "size";
       /**
@@ -4319,6 +5359,9 @@ export type Ellipse =
        */
       y: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A shape extent keyword.
+   */
   | {
       type: "extent";
       value: ShapeExtent;
@@ -4328,17 +5371,39 @@ export type Ellipse =
  *
  * See [RadialGradient](RadialGradient).
  */
-export type ShapeExtent = "closest-side" | "farthest-side" | "closest-corner" | "farthest-corner";
+export type ShapeExtent =
+  /**
+   * The closest side of the box to the gradient's center.
+   */
+  | "closest-side"
+  /**
+   * The farthest side of the box from the gradient's center.
+   */
+  | "farthest-side"
+  /**
+   * The closest cornder of the box to the gradient's center.
+   */
+  | "closest-corner"
+  /**
+   * The farthest corner of the box from the gradient's center.
+   */
+  | "farthest-corner";
 /**
  * A circle ending shape for a `radial-gradient()`.
  *
  * See [RadialGradient](RadialGradient).
  */
 export type Circle =
+  /**
+   * A circle with a specified radius.
+   */
   | {
       type: "radius";
       value: Length;
     }
+  /**
+   * A shape extent keyword.
+   */
   | {
       type: "extent";
       value: ShapeExtent;
@@ -4349,6 +5414,9 @@ export type Circle =
  * This type is generic, and items may be either a [LengthPercentage](super::length::LengthPercentage) or [Angle](super::angle::Angle) depending on what type of gradient it is within.
  */
 export type GradientItemFor_DimensionPercentageFor_Angle =
+  /**
+   * A color stop.
+   */
   | {
       /**
        * The color of the color stop.
@@ -4360,6 +5428,9 @@ export type GradientItemFor_DimensionPercentageFor_Angle =
       position?: DimensionPercentageFor_Angle | null;
       type: "color-stop";
     }
+  /**
+   * A color interpolation hint.
+   */
   | {
       type: "hint";
       value: DimensionPercentageFor_Angle;
@@ -4370,14 +5441,23 @@ export type GradientItemFor_DimensionPercentageFor_Angle =
  * <https://drafts.csswg.org/css-values-4/#mixed-percentages>
  */
 export type DimensionPercentageFor_Angle =
+  /**
+   * An explicit dimension value.
+   */
   | {
       type: "dimension";
       value: Angle;
     }
+  /**
+   * A percentage.
+   */
   | {
       type: "percentage";
       value: number;
     }
+  /**
+   * A `calc()` expression.
+   */
   | {
       type: "calc";
       value: CalcFor_DimensionPercentageFor_Angle;
@@ -4388,30 +5468,37 @@ export type DimensionPercentageFor_Angle =
  * This type supports generic value types. Values such as [Length](super::length::Length), [Percentage](super::percentage::Percentage), [Time](super::time::Time), and [Angle](super::angle::Angle) support `calc()` expressions.
  */
 export type CalcFor_DimensionPercentageFor_Angle =
+  /**
+   * A literal value.
+   */
   | {
       type: "value";
       value: DimensionPercentageFor_Angle;
     }
+  /**
+   * A literal number.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A sum of two calc expressions.
+   */
   | {
       type: "sum";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_Angle, CalcFor_DimensionPercentageFor_Angle];
     }
+  /**
+   * A product of a number and another calc expression.
+   */
   | {
       type: "product";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [number, CalcFor_DimensionPercentageFor_Angle];
     }
+  /**
+   * A math function, such as `calc()`, `min()`, or `max()`.
+   */
   | {
       type: "function";
       value: MathFunctionFor_DimensionPercentageFor_Angle;
@@ -4422,62 +5509,76 @@ export type CalcFor_DimensionPercentageFor_Angle =
  * Math functions may be used in most properties and values that accept numeric values, including lengths, percentages, angles, times, etc.
  */
 export type MathFunctionFor_DimensionPercentageFor_Angle =
+  /**
+   * The [`calc()`](https://www.w3.org/TR/css-values-4/#calc-func) function.
+   */
   | {
       type: "calc";
       value: CalcFor_DimensionPercentageFor_Angle;
     }
+  /**
+   * The [`min()`](https://www.w3.org/TR/css-values-4/#funcdef-min) function.
+   */
   | {
       type: "min";
       value: CalcFor_DimensionPercentageFor_Angle[];
     }
+  /**
+   * The [`max()`](https://www.w3.org/TR/css-values-4/#funcdef-max) function.
+   */
   | {
       type: "max";
       value: CalcFor_DimensionPercentageFor_Angle[];
     }
+  /**
+   * The [`clamp()`](https://www.w3.org/TR/css-values-4/#funcdef-clamp) function.
+   */
   | {
       type: "clamp";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [
         CalcFor_DimensionPercentageFor_Angle,
         CalcFor_DimensionPercentageFor_Angle,
         CalcFor_DimensionPercentageFor_Angle
       ];
     }
+  /**
+   * The [`round()`](https://www.w3.org/TR/css-values-4/#funcdef-round) function.
+   */
   | {
       type: "round";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [RoundingStrategy, CalcFor_DimensionPercentageFor_Angle, CalcFor_DimensionPercentageFor_Angle];
     }
+  /**
+   * The [`rem()`](https://www.w3.org/TR/css-values-4/#funcdef-rem) function.
+   */
   | {
       type: "rem";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_Angle, CalcFor_DimensionPercentageFor_Angle];
     }
+  /**
+   * The [`mod()`](https://www.w3.org/TR/css-values-4/#funcdef-mod) function.
+   */
   | {
       type: "mod";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [CalcFor_DimensionPercentageFor_Angle, CalcFor_DimensionPercentageFor_Angle];
     }
+  /**
+   * The [`abs()`](https://drafts.csswg.org/css-values-4/#funcdef-abs) function.
+   */
   | {
       type: "abs";
       value: CalcFor_DimensionPercentageFor_Angle;
     }
+  /**
+   * The [`sign()`](https://drafts.csswg.org/css-values-4/#funcdef-sign) function.
+   */
   | {
       type: "sign";
       value: CalcFor_DimensionPercentageFor_Angle;
     }
+  /**
+   * The [`hypot()`](https://drafts.csswg.org/css-values-4/#funcdef-hypot) function.
+   */
   | {
       type: "hypot";
       value: CalcFor_DimensionPercentageFor_Angle[];
@@ -4486,13 +5587,22 @@ export type MathFunctionFor_DimensionPercentageFor_Angle =
  * A keyword or number within a [WebKitGradientPoint](WebKitGradientPoint).
  */
 export type WebKitGradientPointComponentFor_HorizontalPositionKeyword =
+  /**
+   * The `center` keyword.
+   */
   | {
       type: "center";
     }
+  /**
+   * A number or percentage.
+   */
   | {
       type: "number";
       value: NumberOrPercentage;
     }
+  /**
+   * A side keyword.
+   */
   | {
       type: "side";
       value: HorizontalPositionKeyword;
@@ -4501,10 +5611,16 @@ export type WebKitGradientPointComponentFor_HorizontalPositionKeyword =
  * Either a `<number>` or `<percentage>`.
  */
 export type NumberOrPercentage =
+  /**
+   * A number.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A percentage.
+   */
   | {
       type: "percentage";
       value: number;
@@ -4513,13 +5629,22 @@ export type NumberOrPercentage =
  * A keyword or number within a [WebKitGradientPoint](WebKitGradientPoint).
  */
 export type WebKitGradientPointComponentFor_VerticalPositionKeyword =
+  /**
+   * The `center` keyword.
+   */
   | {
       type: "center";
     }
+  /**
+   * A number or percentage.
+   */
   | {
       type: "number";
       value: NumberOrPercentage;
     }
+  /**
+   * A side keyword.
+   */
   | {
       type: "side";
       value: VerticalPositionKeyword;
@@ -4528,6 +5653,9 @@ export type WebKitGradientPointComponentFor_VerticalPositionKeyword =
  * A value for the [background-size](https://www.w3.org/TR/css-backgrounds-3/#background-size) property.
  */
 export type BackgroundSize =
+  /**
+   * An explicit background size.
+   */
   | {
       /**
        * The height of the background.
@@ -4539,9 +5667,15 @@ export type BackgroundSize =
        */
       width: LengthPercentageOrAuto;
     }
+  /**
+   * The `cover` keyword. Scales the background image to cover both the width and height of the element.
+   */
   | {
       type: "cover";
     }
+  /**
+   * The `contain` keyword. Scales the background image so that it fits within the element.
+   */
   | {
       type: "contain";
     };
@@ -4549,9 +5683,15 @@ export type BackgroundSize =
  * Either a [`<length-percentage>`](https://www.w3.org/TR/css-values-4/#typedef-length-percentage), or the `auto` keyword.
  */
 export type LengthPercentageOrAuto =
+  /**
+   * The `auto` keyword.
+   */
   | {
       type: "auto";
     }
+  /**
+   * A [`<length-percentage>`](https://www.w3.org/TR/css-values-4/#typedef-length-percentage).
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
@@ -4561,27 +5701,93 @@ export type LengthPercentageOrAuto =
  *
  * See [BackgroundRepeat](BackgroundRepeat).
  */
-export type BackgroundRepeatKeyword = "repeat" | "space" | "round" | "no-repeat";
+export type BackgroundRepeatKeyword =
+  /**
+   * The image is repeated in this direction.
+   */
+  | "repeat"
+  /**
+   * The image is repeated so that it fits, and then spaced apart evenly.
+   */
+  | "space"
+  /**
+   * The image is scaled so that it repeats an even number of times.
+   */
+  | "round"
+  /**
+   * The image is placed once and not repeated in this direction.
+   */
+  | "no-repeat";
 /**
  * A value for the [background-attachment](https://www.w3.org/TR/css-backgrounds-3/#background-attachment) property.
  */
-export type BackgroundAttachment = "scroll" | "fixed" | "local";
+export type BackgroundAttachment =
+  /**
+   * The background scrolls with the container.
+   */
+  | "scroll"
+  /**
+   * The background is fixed to the viewport.
+   */
+  | "fixed"
+  /**
+   * The background is fixed with regard to the element’s contents.
+   */
+  | "local";
 /**
  * A value for the [background-clip](https://drafts.csswg.org/css-backgrounds-4/#background-clip) property.
  */
-export type BackgroundClip = "border-box" | "padding-box" | "content-box" | "border" | "text";
+export type BackgroundClip =
+  /**
+   * The background is clipped to the border box.
+   */
+  | "border-box"
+  /**
+   * The background is clipped to the padding box.
+   */
+  | "padding-box"
+  /**
+   * The background is clipped to the content box.
+   */
+  | "content-box"
+  /**
+   * The background is clipped to the area painted by the border.
+   */
+  | "border"
+  /**
+   * The background is clipped to the text content of the element.
+   */
+  | "text";
 /**
  * A value for the [background-origin](https://www.w3.org/TR/css-backgrounds-3/#background-origin) property.
  */
-export type BackgroundOrigin = "border-box" | "padding-box" | "content-box";
+export type BackgroundOrigin =
+  /**
+   * The position is relative to the border box.
+   */
+  | "border-box"
+  /**
+   * The position is relative to the padding box.
+   */
+  | "padding-box"
+  /**
+   * The position is relative to the content box.
+   */
+  | "content-box";
 /**
  * A value for the [display](https://drafts.csswg.org/css-display-3/#the-display-properties) property.
  */
 export type Display =
+  /**
+   * A display keyword.
+   */
   | {
       type: "keyword";
       value: DisplayKeyword;
     }
+  /**
+   * The inside and outside display values.
+   */
   | {
       /**
        * The inside display value.
@@ -4651,38 +5857,74 @@ export type DisplayOutside = "block" | "inline" | "run-in";
 /**
  * A value for the [visibility](https://drafts.csswg.org/css-display-3/#visibility) property.
  */
-export type Visibility = "visible" | "hidden" | "collapse";
+export type Visibility =
+  /**
+   * The element is visible.
+   */
+  | "visible"
+  /**
+   * The element is hidden.
+   */
+  | "hidden"
+  /**
+   * The element is collapsed.
+   */
+  | "collapse";
 /**
  * A value for the [preferred size properties](https://drafts.csswg.org/css-sizing-3/#preferred-size-properties), i.e. `width` and `height.
  */
 export type Size =
+  /**
+   * The `auto` keyword.
+   */
   | {
       type: "auto";
     }
+  /**
+   * An explicit length or percentage.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The `min-content` keyword.
+   */
   | {
       type: "min-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `max-content` keyword.
+   */
   | {
       type: "max-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `fit-content` keyword.
+   */
   | {
       type: "fit-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `fit-content()` function.
+   */
   | {
       type: "fit-content-function";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The `stretch` keyword, or the `-webkit-fill-available` or `-moz-available` prefixed keywords.
+   */
   | {
       type: "stretch";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `contain` keyword.
+   */
   | {
       type: "contain";
     };
@@ -4690,65 +5932,140 @@ export type Size =
  * A value for the [minimum](https://drafts.csswg.org/css-sizing-3/#min-size-properties) and [maximum](https://drafts.csswg.org/css-sizing-3/#max-size-properties) size properties, e.g. `min-width` and `max-height`.
  */
 export type MaxSize =
+  /**
+   * The `none` keyword.
+   */
   | {
       type: "none";
     }
+  /**
+   * An explicit length or percentage.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The `min-content` keyword.
+   */
   | {
       type: "min-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `max-content` keyword.
+   */
   | {
       type: "max-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `fit-content` keyword.
+   */
   | {
       type: "fit-content";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `fit-content()` function.
+   */
   | {
       type: "fit-content-function";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The `stretch` keyword, or the `-webkit-fill-available` or `-moz-available` prefixed keywords.
+   */
   | {
       type: "stretch";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The `contain` keyword.
+   */
   | {
       type: "contain";
     };
 /**
  * A value for the [box-sizing](https://drafts.csswg.org/css-sizing-3/#box-sizing) property.
  */
-export type BoxSizing = "content-box" | "border-box";
+export type BoxSizing =
+  /**
+   * Exclude the margin/border/padding from the width and height.
+   */
+  | "content-box"
+  /**
+   * Include the padding and border (but not the margin) in the width and height.
+   */
+  | "border-box";
 /**
  * An [overflow](https://www.w3.org/TR/css-overflow-3/#overflow-properties) keyword as used in the `overflow-x`, `overflow-y`, and `overflow` properties.
  */
-export type OverflowKeyword = "visible" | "hidden" | "clip" | "scroll" | "auto";
+export type OverflowKeyword =
+  /**
+   * Overflowing content is visible.
+   */
+  | "visible"
+  /**
+   * Overflowing content is hidden. Programmatic scrolling is allowed.
+   */
+  | "hidden"
+  /**
+   * Overflowing content is clipped. Programmatic scrolling is not allowed.
+   */
+  | "clip"
+  /**
+   * The element is scrollable.
+   */
+  | "scroll"
+  /**
+   * Overflowing content scrolls if needed.
+   */
+  | "auto";
 /**
  * A value for the [text-overflow](https://www.w3.org/TR/css-overflow-3/#text-overflow) property.
  */
-export type TextOverflow = "clip" | "ellipsis";
+export type TextOverflow =
+  /**
+   * Overflowing text is clipped.
+   */
+  | "clip"
+  /**
+   * Overflowing text is truncated with an ellipsis.
+   */
+  | "ellipsis";
 /**
  * A value for the [position](https://www.w3.org/TR/css-position-3/#position-property) property.
  */
 export type Position2 =
+  /**
+   * The box is laid in the document flow.
+   */
   | {
       type: "static";
     }
+  /**
+   * The box is laid out in the document flow and offset from the resulting position.
+   */
   | {
       type: "relative";
     }
+  /**
+   * The box is taken out of document flow and positioned in reference to its relative ancestor.
+   */
   | {
       type: "absolute";
     }
+  /**
+   * Similar to relative but adjusted according to the ancestor scrollable element.
+   */
   | {
       type: "sticky";
       value: VendorPrefix;
     }
+  /**
+   * The box is taken out of the document flow and positioned in reference to the page viewport.
+   */
   | {
       type: "fixed";
     };
@@ -4756,38 +6073,77 @@ export type Position2 =
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_Length = [Length, Length];
 /**
  * A [`<line-style>`](https://drafts.csswg.org/css-backgrounds/#typedef-line-style) value, used in the `border-style` property.
  */
 export type LineStyle =
+  /**
+   * No border.
+   */
   | "none"
+  /**
+   * Similar to `none` but with different rules for tables.
+   */
   | "hidden"
+  /**
+   * Looks as if the content on the inside of the border is sunken into the canvas.
+   */
   | "inset"
+  /**
+   * Looks as if it were carved in the canvas.
+   */
   | "groove"
+  /**
+   * Looks as if the content on the inside of the border is coming out of the canvas.
+   */
   | "outset"
+  /**
+   * Looks as if it were coming out of the canvas.
+   */
   | "ridge"
+  /**
+   * A series of round dots.
+   */
   | "dotted"
+  /**
+   * A series of square-ended dashes.
+   */
   | "dashed"
+  /**
+   * A single line segment.
+   */
   | "solid"
+  /**
+   * Two parallel solid lines with some space between them.
+   */
   | "double";
 /**
  * A value for the [border-width](https://www.w3.org/TR/css-backgrounds-3/#border-width) property.
  */
 export type BorderSideWidth =
+  /**
+   * A UA defined `thin` value.
+   */
   | {
       type: "thin";
     }
+  /**
+   * A UA defined `medium` value.
+   */
   | {
       type: "medium";
     }
+  /**
+   * A UA defined `thick` value.
+   */
   | {
       type: "thick";
     }
+  /**
+   * An explicit width.
+   */
   | {
       type: "length";
       value: Length;
@@ -4796,9 +6152,6 @@ export type BorderSideWidth =
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_DimensionPercentageFor_LengthValue = [
   DimensionPercentageFor_LengthValue,
@@ -4808,19 +6161,22 @@ export type Size2DFor_DimensionPercentageFor_LengthValue = [
  * A generic value that represents a value for four sides of a box, e.g. border-width, margin, padding, etc.
  *
  * When serialized, as few components as possible are written when there are duplicate values.
- *
- * @minItems 4
- * @maxItems 4
  */
 export type RectFor_LengthOrNumber = [LengthOrNumber, LengthOrNumber, LengthOrNumber, LengthOrNumber];
 /**
  * Either a [`<length>`](https://www.w3.org/TR/css-values-4/#lengths) or a [`<number>`](https://www.w3.org/TR/css-values-4/#numbers).
  */
 export type LengthOrNumber =
+  /**
+   * A number.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A length.
+   */
   | {
       type: "length";
       value: Length;
@@ -4828,14 +6184,27 @@ export type LengthOrNumber =
 /**
  * A single [border-image-repeat](https://www.w3.org/TR/css-backgrounds-3/#border-image-repeat) keyword.
  */
-export type BorderImageRepeatKeyword = "stretch" | "repeat" | "round" | "space";
+export type BorderImageRepeatKeyword =
+  /**
+   * The image is stretched to fill the area.
+   */
+  | "stretch"
+  /**
+   * The image is tiled (repeated) to fill the area.
+   */
+  | "repeat"
+  /**
+   * The image is scaled so that it repeats an even number of times.
+   */
+  | "round"
+  /**
+   * The image is repeated so that it fits, and then spaced apart evenly.
+   */
+  | "space";
 /**
  * A generic value that represents a value for four sides of a box, e.g. border-width, margin, padding, etc.
  *
  * When serialized, as few components as possible are written when there are duplicate values.
- *
- * @minItems 4
- * @maxItems 4
  */
 export type RectFor_BorderImageSideWidth = [
   BorderImageSideWidth,
@@ -4847,14 +6216,23 @@ export type RectFor_BorderImageSideWidth = [
  * A value for the [border-image-width](https://www.w3.org/TR/css-backgrounds-3/#border-image-width) property.
  */
 export type BorderImageSideWidth =
+  /**
+   * A number representing a multiple of the border width.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * An explicit length or percentage.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The `auto` keyword, representing the natural width of the image slice.
+   */
   | {
       type: "auto";
     };
@@ -4862,9 +6240,6 @@ export type BorderImageSideWidth =
  * A generic value that represents a value for four sides of a box, e.g. border-width, margin, padding, etc.
  *
  * When serialized, as few components as possible are written when there are duplicate values.
- *
- * @minItems 4
- * @maxItems 4
  */
 export type RectFor_NumberOrPercentage = [
   NumberOrPercentage,
@@ -4876,9 +6251,15 @@ export type RectFor_NumberOrPercentage = [
  * A value for the [outline-style](https://drafts.csswg.org/css-ui/#outline-style) property.
  */
 export type OutlineStyle =
+  /**
+   * The `auto` keyword.
+   */
   | {
       type: "auto";
     }
+  /**
+   * A value equivalent to the `border-style` property.
+   */
   | {
       type: "line-style";
       value: LineStyle;
@@ -4886,26 +6267,66 @@ export type OutlineStyle =
 /**
  * A value for the [flex-direction](https://www.w3.org/TR/2018/CR-css-flexbox-1-20181119/#propdef-flex-direction) property.
  */
-export type FlexDirection = "row" | "row-reverse" | "column" | "column-reverse";
+export type FlexDirection =
+  /**
+   * Flex items are laid out in a row.
+   */
+  | "row"
+  /**
+   * Flex items are laid out in a row, and reversed.
+   */
+  | "row-reverse"
+  /**
+   * Flex items are laid out in a column.
+   */
+  | "column"
+  /**
+   * Flex items are laid out in a column, and reversed.
+   */
+  | "column-reverse";
 /**
  * A value for the [flex-wrap](https://www.w3.org/TR/2018/CR-css-flexbox-1-20181119/#flex-wrap-property) property.
  */
-export type FlexWrap = "nowrap" | "wrap" | "wrap-reverse";
+export type FlexWrap =
+  /**
+   * The flex items do not wrap.
+   */
+  | "nowrap"
+  /**
+   * The flex items wrap.
+   */
+  | "wrap"
+  /**
+   * The flex items wrap, in reverse.
+   */
+  | "wrap-reverse";
 /**
  * A value for the [align-content](https://www.w3.org/TR/css-align-3/#propdef-align-content) property.
  */
 export type AlignContent =
+  /**
+   * Default alignment.
+   */
   | {
       type: "normal";
     }
+  /**
+   * A baseline position.
+   */
   | {
       type: "baseline-position";
       value: BaselinePosition;
     }
+  /**
+   * A content distribution keyword.
+   */
   | {
       type: "content-distribution";
       value: ContentDistribution;
     }
+  /**
+   * A content position keyword.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -4920,30 +6341,91 @@ export type AlignContent =
 /**
  * A [`<baseline-position>`](https://www.w3.org/TR/css-align-3/#typedef-baseline-position) value, as used in the alignment properties.
  */
-export type BaselinePosition = "first" | "last";
+export type BaselinePosition =
+  /**
+   * The first baseline.
+   */
+  | "first"
+  /**
+   * The last baseline.
+   */
+  | "last";
 /**
  * A [`<content-distribution>`](https://www.w3.org/TR/css-align-3/#typedef-content-distribution) value.
  */
-export type ContentDistribution = "space-between" | "space-around" | "space-evenly" | "stretch";
+export type ContentDistribution =
+  /**
+   * Items are spaced evenly, with the first and last items against the edge of the container.
+   */
+  | "space-between"
+  /**
+   * Items are spaced evenly, with half-size spaces at the start and end.
+   */
+  | "space-around"
+  /**
+   * Items are spaced evenly, with full-size spaces at the start and end.
+   */
+  | "space-evenly"
+  /**
+   * Items are stretched evenly to fill free space.
+   */
+  | "stretch";
 /**
  * An [`<overflow-position>`](https://www.w3.org/TR/css-align-3/#typedef-overflow-position) value.
  */
-export type OverflowPosition = "safe" | "unsafe";
+export type OverflowPosition =
+  /**
+   * If the size of the alignment subject overflows the alignment container, the alignment subject is instead aligned as if the alignment mode were start.
+   */
+  | "safe"
+  /**
+   * Regardless of the relative sizes of the alignment subject and alignment container, the given alignment value is honored.
+   */
+  | "unsafe";
 /**
  * A [`<content-position>`](https://www.w3.org/TR/css-align-3/#typedef-content-position) value.
  */
-export type ContentPosition = "center" | "start" | "end" | "flex-start" | "flex-end";
+export type ContentPosition =
+  /**
+   * Content is centered within the container.
+   */
+  | "center"
+  /**
+   * Content is aligned to the start of the container.
+   */
+  | "start"
+  /**
+   * Content is aligned to the end of the container.
+   */
+  | "end"
+  /**
+   * Same as `start` when within a flexbox container.
+   */
+  | "flex-start"
+  /**
+   * Same as `end` when within a flexbox container.
+   */
+  | "flex-end";
 /**
  * A value for the [justify-content](https://www.w3.org/TR/css-align-3/#propdef-justify-content) property.
  */
 export type JustifyContent =
+  /**
+   * Default justification.
+   */
   | {
       type: "normal";
     }
+  /**
+   * A content distribution keyword.
+   */
   | {
       type: "content-distribution";
       value: ContentDistribution;
     }
+  /**
+   * A content position keyword.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -4955,6 +6437,9 @@ export type JustifyContent =
        */
       value: ContentPosition;
     }
+  /**
+   * Justify to the left.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -4962,6 +6447,9 @@ export type JustifyContent =
       overflow?: OverflowPosition | null;
       type: "left";
     }
+  /**
+   * Justify to the right.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -4973,19 +6461,34 @@ export type JustifyContent =
  * A value for the [align-self](https://www.w3.org/TR/css-align-3/#align-self-property) property.
  */
 export type AlignSelf =
+  /**
+   * Automatic alignment.
+   */
   | {
       type: "auto";
     }
+  /**
+   * Default alignment.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Item is stretched.
+   */
   | {
       type: "stretch";
     }
+  /**
+   * A baseline position keyword.
+   */
   | {
       type: "baseline-position";
       value: BaselinePosition;
     }
+  /**
+   * A self position keyword.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5000,24 +6503,67 @@ export type AlignSelf =
 /**
  * A [`<self-position>`](https://www.w3.org/TR/css-align-3/#typedef-self-position) value.
  */
-export type SelfPosition = "center" | "start" | "end" | "self-start" | "self-end" | "flex-start" | "flex-end";
+export type SelfPosition =
+  /**
+   * Item is centered within the container.
+   */
+  | "center"
+  /**
+   * Item is aligned to the start of the container.
+   */
+  | "start"
+  /**
+   * Item is aligned to the end of the container.
+   */
+  | "end"
+  /**
+   * Item is aligned to the edge of the container corresponding to the start side of the item.
+   */
+  | "self-start"
+  /**
+   * Item is aligned to the edge of the container corresponding to the end side of the item.
+   */
+  | "self-end"
+  /**
+   * Item  is aligned to the start of the container, within flexbox layouts.
+   */
+  | "flex-start"
+  /**
+   * Item  is aligned to the end of the container, within flexbox layouts.
+   */
+  | "flex-end";
 /**
  * A value for the [justify-self](https://www.w3.org/TR/css-align-3/#justify-self-property) property.
  */
 export type JustifySelf =
+  /**
+   * Automatic justification.
+   */
   | {
       type: "auto";
     }
+  /**
+   * Default justification.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Item is stretched.
+   */
   | {
       type: "stretch";
     }
+  /**
+   * A baseline position keyword.
+   */
   | {
       type: "baseline-position";
       value: BaselinePosition;
     }
+  /**
+   * A self position keyword.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5029,6 +6575,9 @@ export type JustifySelf =
        */
       value: SelfPosition;
     }
+  /**
+   * Item is justified to the left.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5036,6 +6585,9 @@ export type JustifySelf =
       overflow?: OverflowPosition | null;
       type: "left";
     }
+  /**
+   * Item is justified to the right.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5047,16 +6599,28 @@ export type JustifySelf =
  * A value for the [align-items](https://www.w3.org/TR/css-align-3/#align-items-property) property.
  */
 export type AlignItems =
+  /**
+   * Default alignment.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Items are stretched.
+   */
   | {
       type: "stretch";
     }
+  /**
+   * A baseline position keyword.
+   */
   | {
       type: "baseline-position";
       value: BaselinePosition;
     }
+  /**
+   * A self position keyword.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5072,16 +6636,28 @@ export type AlignItems =
  * A value for the [justify-items](https://www.w3.org/TR/css-align-3/#justify-items-property) property.
  */
 export type JustifyItems =
+  /**
+   * Default justification.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Items are stretched.
+   */
   | {
       type: "stretch";
     }
+  /**
+   * A baseline position keyword.
+   */
   | {
       type: "baseline-position";
       value: BaselinePosition;
     }
+  /**
+   * A self position keyword, with optional overflow position.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5093,6 +6669,9 @@ export type JustifyItems =
        */
       value: SelfPosition;
     }
+  /**
+   * Items are justified to the left, with an optional overflow position.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5100,6 +6679,9 @@ export type JustifyItems =
       overflow?: OverflowPosition | null;
       type: "left";
     }
+  /**
+   * Items are justified to the right, with an optional overflow position.
+   */
   | {
       /**
        * An overflow alignment mode.
@@ -5107,6 +6689,9 @@ export type JustifyItems =
       overflow?: OverflowPosition | null;
       type: "right";
     }
+  /**
+   * A legacy justification keyword.
+   */
   | {
       type: "legacy";
       value: LegacyJustify;
@@ -5114,14 +6699,32 @@ export type JustifyItems =
 /**
  * A legacy justification keyword, as used in the `justify-items` property.
  */
-export type LegacyJustify = "left" | "right" | "center";
+export type LegacyJustify =
+  /**
+   * Left justify.
+   */
+  | "left"
+  /**
+   * Right justify.
+   */
+  | "right"
+  /**
+   * Centered.
+   */
+  | "center";
 /**
  * A [gap](https://www.w3.org/TR/css-align-3/#column-row-gap) value, as used in the `column-gap` and `row-gap` properties.
  */
 export type GapValue =
+  /**
+   * Equal to `1em` for multi-column containers, and zero otherwise.
+   */
   | {
       type: "normal";
     }
+  /**
+   * An explicit length.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
@@ -5129,42 +6732,184 @@ export type GapValue =
 /**
  * A value for the legacy (prefixed) [box-orient](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/#orientation) property. Partially equivalent to `flex-direction` in the standard syntax.
  */
-export type BoxOrient = "horizontal" | "vertical" | "inline-axis" | "block-axis";
+export type BoxOrient =
+  /**
+   * Items are laid out horizontally.
+   */
+  | "horizontal"
+  /**
+   * Items are laid out vertically.
+   */
+  | "vertical"
+  /**
+   * Items are laid out along the inline axis, according to the writing direction.
+   */
+  | "inline-axis"
+  /**
+   * Items are laid out along the block axis, according to the writing direction.
+   */
+  | "block-axis";
 /**
  * A value for the legacy (prefixed) [box-direction](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/#displayorder) property. Partially equivalent to the `flex-direction` property in the standard syntax.
  */
-export type BoxDirection = "normal" | "reverse";
+export type BoxDirection =
+  /**
+   * Items flow in the natural direction.
+   */
+  | "normal"
+  /**
+   * Items flow in the reverse direction.
+   */
+  | "reverse";
 /**
  * A value for the legacy (prefixed) [box-align](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/#alignment) property. Equivalent to the `align-items` property in the standard syntax.
  */
-export type BoxAlign = "start" | "end" | "center" | "baseline" | "stretch";
+export type BoxAlign =
+  /**
+   * Items are aligned to the start.
+   */
+  | "start"
+  /**
+   * Items are aligned to the end.
+   */
+  | "end"
+  /**
+   * Items are centered.
+   */
+  | "center"
+  /**
+   * Items are aligned to the baseline.
+   */
+  | "baseline"
+  /**
+   * Items are stretched.
+   */
+  | "stretch";
 /**
  * A value for the legacy (prefixed) [box-pack](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/#packing) property. Equivalent to the `justify-content` property in the standard syntax.
  */
-export type BoxPack = "start" | "end" | "center" | "justify";
+export type BoxPack =
+  /**
+   * Items are justified to the start.
+   */
+  | "start"
+  /**
+   * Items are justified to the end.
+   */
+  | "end"
+  /**
+   * Items are centered.
+   */
+  | "center"
+  /**
+   * Items are justified to the start and end.
+   */
+  | "justify";
 /**
  * A value for the legacy (prefixed) [box-lines](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/#multiple) property. Equivalent to the `flex-wrap` property in the standard syntax.
  */
-export type BoxLines = "single" | "multiple";
+export type BoxLines =
+  /**
+   * Items are laid out in a single line.
+   */
+  | "single"
+  /**
+   * Items may wrap into multiple lines.
+   */
+  | "multiple";
 /**
  * A value for the legacy (prefixed) [flex-pack](https://www.w3.org/TR/2012/WD-css3-flexbox-20120322/#flex-pack) property. Equivalent to the `justify-content` property in the standard syntax.
  */
-export type FlexPack = "start" | "end" | "center" | "justify" | "distribute";
+export type FlexPack =
+  /**
+   * Items are justified to the start.
+   */
+  | "start"
+  /**
+   * Items are justified to the end.
+   */
+  | "end"
+  /**
+   * Items are centered.
+   */
+  | "center"
+  /**
+   * Items are justified to the start and end.
+   */
+  | "justify"
+  /**
+   * Items are distributed evenly, with half size spaces on either end.
+   */
+  | "distribute";
 /**
  * A value for the legacy (prefixed) [flex-item-align](https://www.w3.org/TR/2012/WD-css3-flexbox-20120322/#flex-align) property. Equivalent to the `align-self` property in the standard syntax.
  */
-export type FlexItemAlign = "auto" | "start" | "end" | "center" | "baseline" | "stretch";
+export type FlexItemAlign =
+  /**
+   * Equivalent to the value of `flex-align`.
+   */
+  | "auto"
+  /**
+   * The item is aligned to the start.
+   */
+  | "start"
+  /**
+   * The item is aligned to the end.
+   */
+  | "end"
+  /**
+   * The item is centered.
+   */
+  | "center"
+  /**
+   * The item is aligned to the baseline.
+   */
+  | "baseline"
+  /**
+   * The item is stretched.
+   */
+  | "stretch";
 /**
  * A value for the legacy (prefixed) [flex-line-pack](https://www.w3.org/TR/2012/WD-css3-flexbox-20120322/#flex-line-pack) property. Equivalent to the `align-content` property in the standard syntax.
  */
-export type FlexLinePack = "start" | "end" | "center" | "justify" | "distribute" | "stretch";
+export type FlexLinePack =
+  /**
+   * Content is aligned to the start.
+   */
+  | "start"
+  /**
+   * Content is aligned to the end.
+   */
+  | "end"
+  /**
+   * Content is centered.
+   */
+  | "center"
+  /**
+   * Content is justified.
+   */
+  | "justify"
+  /**
+   * Content is distributed evenly, with half size spaces on either end.
+   */
+  | "distribute"
+  /**
+   * Content is stretched.
+   */
+  | "stretch";
 /**
  * A [track sizing](https://drafts.csswg.org/css-grid-2/#track-sizing) value for the `grid-template-rows` and `grid-template-columns` properties.
  */
 export type TrackSizing =
+  /**
+   * No explicit grid tracks.
+   */
   | {
       type: "none";
     }
+  /**
+   * A list of grid tracks.
+   */
   | {
       /**
        * A list of grid track items.
@@ -5182,10 +6927,16 @@ export type TrackSizing =
  * See [TrackList](TrackList).
  */
 export type TrackListItem =
+  /**
+   * A track size.
+   */
   | {
       type: "track-size";
       value: TrackSize;
     }
+  /**
+   * A `repeat()` function.
+   */
   | {
       type: "track-repeat";
       value: TrackRepeat;
@@ -5196,10 +6947,16 @@ export type TrackListItem =
  * See [TrackListItem](TrackListItem).
  */
 export type TrackSize =
+  /**
+   * An explicit track breadth.
+   */
   | {
       type: "track-breadth";
       value: TrackBreadth;
     }
+  /**
+   * The `minmax()` function.
+   */
   | {
       /**
        * The maximum value.
@@ -5211,6 +6968,9 @@ export type TrackSize =
       min: TrackBreadth;
       type: "min-max";
     }
+  /**
+   * The `fit-content()` function.
+   */
   | {
       type: "fit-content";
       value: DimensionPercentageFor_LengthValue;
@@ -5221,20 +6981,35 @@ export type TrackSize =
  * See [TrackSize](TrackSize).
  */
 export type TrackBreadth =
+  /**
+   * An explicit length.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A flex factor.
+   */
   | {
       type: "flex";
       value: number;
     }
+  /**
+   * The `min-content` keyword.
+   */
   | {
       type: "min-content";
     }
+  /**
+   * The `max-content` keyword.
+   */
   | {
       type: "max-content";
     }
+  /**
+   * The `auto` keyword.
+   */
   | {
       type: "auto";
     };
@@ -5244,13 +7019,22 @@ export type TrackBreadth =
  * See [TrackRepeat](TrackRepeat).
  */
 export type RepeatCount =
+  /**
+   * The number of times to repeat.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * The `auto-fill` keyword.
+   */
   | {
       type: "auto-fill";
     }
+  /**
+   * The `auto-fit` keyword.
+   */
   | {
       type: "auto-fit";
     };
@@ -5259,9 +7043,15 @@ export type AutoFlowDirection = "row" | "column";
  * A value for the [grid-template-areas](https://drafts.csswg.org/css-grid-2/#grid-template-areas-property) property. none | <string>+
  */
 export type GridTemplateAreas =
+  /**
+   * No named grid areas.
+   */
   | {
       type: "none";
     }
+  /**
+   * Defines the list of named grid areas.
+   */
   | {
       /**
        * A flattened list of grid area names. Unnamed areas specified by the `.` token are represented as `None`.
@@ -5277,9 +7067,15 @@ export type GridTemplateAreas =
  * A [`<grid-line>`](https://drafts.csswg.org/css-grid-2/#typedef-grid-row-start-grid-line) value, used in the `grid-row-start`, `grid-row-end`, `grid-column-start`, and `grid-column-end` properties.
  */
 export type GridLine =
+  /**
+   * Automatic placement.
+   */
   | {
       type: "auto";
     }
+  /**
+   * A named grid area name (automatically postfixed by `-start` or `-end`), or and explicit grid line name.
+   */
   | {
       /**
        * A grid area name.
@@ -5287,6 +7083,9 @@ export type GridLine =
       name: String;
       type: "area";
     }
+  /**
+   * The Nth grid line, optionally filtered by line name. Negative numbers count backwards from the end.
+   */
   | {
       /**
        * A line number.
@@ -5298,6 +7097,9 @@ export type GridLine =
       name?: String | null;
       type: "line";
     }
+  /**
+   * A grid span based on the Nth grid line from the opposite edge, optionally filtered by line name.
+   */
   | {
       /**
        * A line number.
@@ -5313,13 +7115,22 @@ export type GridLine =
  * A value for the [font-weight](https://www.w3.org/TR/css-fonts-4/#font-weight-prop) property.
  */
 export type FontWeight =
+  /**
+   * An absolute font weight.
+   */
   | {
       type: "absolute";
       value: AbsoluteFontWeight;
     }
+  /**
+   * The `bolder` keyword.
+   */
   | {
       type: "bolder";
     }
+  /**
+   * The `lighter` keyword.
+   */
   | {
       type: "lighter";
     };
@@ -5329,13 +7140,22 @@ export type FontWeight =
  * See [FontWeight](FontWeight).
  */
 export type AbsoluteFontWeight =
+  /**
+   * An explicit weight.
+   */
   | {
       type: "weight";
       value: number;
     }
+  /**
+   * Same as `400`.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Same as `700`.
+   */
   | {
       type: "bold";
     };
@@ -5343,14 +7163,23 @@ export type AbsoluteFontWeight =
  * A value for the [font-size](https://www.w3.org/TR/css-fonts-4/#font-size-prop) property.
  */
 export type FontSize =
+  /**
+   * An explicit size.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * An absolute font size keyword.
+   */
   | {
       type: "absolute";
       value: AbsoluteFontSize;
     }
+  /**
+   * A relative font size keyword.
+   */
   | {
       type: "relative";
       value: RelativeFontSize;
@@ -5361,14 +7190,7 @@ export type FontSize =
  * See [FontSize](FontSize).
  */
 export type AbsoluteFontSize =
-  | "xx-small"
-  | "x-small"
-  | "small"
-  | "medium"
-  | "large"
-  | "x-large"
-  | "xx-large"
-  | "xxx-large";
+  "xx-small" | "x-small" | "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
 /**
  * A [relative font size](https://www.w3.org/TR/css-fonts-3/#relative-size-value), as used in the `font-size` property.
  *
@@ -5379,10 +7201,16 @@ export type RelativeFontSize = "smaller" | "larger";
  * A value for the [font-stretch](https://www.w3.org/TR/css-fonts-4/#font-stretch-prop) property.
  */
 export type FontStretch =
+  /**
+   * A font stretch keyword.
+   */
   | {
       type: "keyword";
       value: FontStretchKeyword;
     }
+  /**
+   * A percentage.
+   */
   | {
       type: "percentage";
       value: number;
@@ -5393,19 +7221,46 @@ export type FontStretch =
  * See [FontStretch](FontStretch).
  */
 export type FontStretchKeyword =
+  /**
+   * 100%
+   */
   | "normal"
+  /**
+   * 50%
+   */
   | "ultra-condensed"
+  /**
+   * 62.5%
+   */
   | "extra-condensed"
+  /**
+   * 75%
+   */
   | "condensed"
+  /**
+   * 87.5%
+   */
   | "semi-condensed"
+  /**
+   * 112.5%
+   */
   | "semi-expanded"
+  /**
+   * 125%
+   */
   | "expanded"
+  /**
+   * 150%
+   */
   | "extra-expanded"
+  /**
+   * 200%
+   */
   | "ultra-expanded";
 /**
  * A value for the [font-family](https://www.w3.org/TR/css-fonts-4/#font-family-prop) property.
  */
-export type FontFamily = GenericFontFamily | String;
+export type FontFamily = GenericFontFamily | (String & {});
 /**
  * A [generic font family](https://www.w3.org/TR/css-fonts-4/#generic-font-families) name, as used in the `font-family` property.
  *
@@ -5435,12 +7290,21 @@ export type GenericFontFamily =
  * A value for the [font-style](https://www.w3.org/TR/css-fonts-4/#font-style-prop) property.
  */
 export type FontStyle =
+  /**
+   * Normal font style.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Italic font style.
+   */
   | {
       type: "italic";
     }
+  /**
+   * Oblique font style, with a custom angle.
+   */
   | {
       type: "oblique";
       value: Angle;
@@ -5449,24 +7313,54 @@ export type FontStyle =
  * A value for the [font-variant-caps](https://www.w3.org/TR/css-fonts-4/#font-variant-caps-prop) property.
  */
 export type FontVariantCaps =
+  /**
+   * No special capitalization features are applied.
+   */
   | "normal"
+  /**
+   * The small capitals feature is used for lower case letters.
+   */
   | "small-caps"
+  /**
+   * Small capitals are used for both upper and lower case letters.
+   */
   | "all-small-caps"
+  /**
+   * Petite capitals are used.
+   */
   | "petite-caps"
+  /**
+   * Petite capitals are used for both upper and lower case letters.
+   */
   | "all-petite-caps"
+  /**
+   * Enables display of mixture of small capitals for uppercase letters with normal lowercase letters.
+   */
   | "unicase"
+  /**
+   * Uses titling capitals.
+   */
   | "titling-caps";
 /**
  * A value for the [line-height](https://www.w3.org/TR/2020/WD-css-inline-3-20200827/#propdef-line-height) property.
  */
 export type LineHeight =
+  /**
+   * The UA sets the line height based on the font.
+   */
   | {
       type: "normal";
     }
+  /**
+   * A multiple of the element's font size.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * An explicit height.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
@@ -5475,10 +7369,16 @@ export type LineHeight =
  * A value for the [vertical align](https://drafts.csswg.org/css2/#propdef-vertical-align) property.
  */
 export type VerticalAlign =
+  /**
+   * A vertical align keyword.
+   */
   | {
       type: "keyword";
       value: VerticalAlignKeyword;
     }
+  /**
+   * An explicit length.
+   */
   | {
       type: "length";
       value: DimensionPercentageFor_LengthValue;
@@ -5487,33 +7387,75 @@ export type VerticalAlign =
  * A keyword for the [vertical align](https://drafts.csswg.org/css2/#propdef-vertical-align) property.
  */
 export type VerticalAlignKeyword =
+  /**
+   * Align the baseline of the box with the baseline of the parent box.
+   */
   | "baseline"
+  /**
+   * Lower the baseline of the box to the proper position for subscripts of the parent’s box.
+   */
   | "sub"
+  /**
+   * Raise the baseline of the box to the proper position for superscripts of the parent’s box.
+   */
   | "super"
+  /**
+   * Align the top of the aligned subtree with the top of the line box.
+   */
   | "top"
+  /**
+   * Align the top of the box with the top of the parent’s content area.
+   */
   | "text-top"
+  /**
+   * Align the vertical midpoint of the box with the baseline of the parent box plus half the x-height of the parent.
+   */
   | "middle"
+  /**
+   * Align the bottom of the aligned subtree with the bottom of the line box.
+   */
   | "bottom"
+  /**
+   * Align the bottom of the box with the bottom of the parent’s content area.
+   */
   | "text-bottom";
 /**
  * A CSS [easing function](https://www.w3.org/TR/css-easing-1/#easing-functions).
  */
 export type EasingFunction =
+  /**
+   * A linear easing function.
+   */
   | {
       type: "linear";
     }
+  /**
+   * Equivalent to `cubic-bezier(0.25, 0.1, 0.25, 1)`.
+   */
   | {
       type: "ease";
     }
+  /**
+   * Equivalent to `cubic-bezier(0.42, 0, 1, 1)`.
+   */
   | {
       type: "ease-in";
     }
+  /**
+   * Equivalent to `cubic-bezier(0, 0, 0.58, 1)`.
+   */
   | {
       type: "ease-out";
     }
+  /**
+   * Equivalent to `cubic-bezier(0.42, 0, 0.58, 1)`.
+   */
   | {
       type: "ease-in-out";
     }
+  /**
+   * A custom cubic Bézier easing function.
+   */
   | {
       type: "cubic-bezier";
       /**
@@ -5533,6 +7475,9 @@ export type EasingFunction =
        */
       y2: number;
     }
+  /**
+   * A step easing function.
+   */
   | {
       /**
        * The number of intervals in the function.
@@ -5540,6 +7485,8 @@ export type EasingFunction =
       count: number;
       /**
        * The step position.
+       *
+       * @default {"type":"end"}
        */
       position?: StepPosition;
       type: "steps";
@@ -5548,67 +7495,160 @@ export type EasingFunction =
  * A [step position](https://www.w3.org/TR/css-easing-1/#step-position), used within the `steps()` function.
  */
 export type StepPosition =
+  /**
+   * The first rise occurs at input progress value of 0.
+   */
   | {
       type: "start";
     }
+  /**
+   * The last rise occurs at input progress value of 1.
+   */
   | {
       type: "end";
     }
+  /**
+   * All rises occur within the range (0, 1).
+   */
   | {
       type: "jump-none";
     }
+  /**
+   * The first rise occurs at input progress value of 0 and the last rise occurs at input progress value of 1.
+   */
   | {
       type: "jump-both";
     };
 /**
  * A value for the [transition-behavior](https://drafts.csswg.org/css-transitions-2/#transition-behavior-property) property.
  */
-export type TransitionBehavior = "normal" | "allow-discrete";
+export type TransitionBehavior =
+  /**
+   * Transitions are not started for discretely animated properties.
+   */
+  | "normal"
+  /**
+   * Transitions are started for discretely animated properties.
+   */
+  | "allow-discrete";
 /**
  * A value for the [animation-iteration-count](https://drafts.csswg.org/css-animations/#animation-iteration-count) property.
  */
 export type AnimationIterationCount =
+  /**
+   * The animation will repeat the specified number of times.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * The animation will repeat forever.
+   */
   | {
       type: "infinite";
     };
 /**
  * A value for the [animation-direction](https://drafts.csswg.org/css-animations/#animation-direction) property.
  */
-export type AnimationDirection = "normal" | "reverse" | "alternate" | "alternate-reverse";
+export type AnimationDirection =
+  /**
+   * The animation is played as specified
+   */
+  | "normal"
+  /**
+   * The animation is played in reverse.
+   */
+  | "reverse"
+  /**
+   * The animation iterations alternate between forward and reverse.
+   */
+  | "alternate"
+  /**
+   * The animation iterations alternate between forward and reverse, with reverse occurring first.
+   */
+  | "alternate-reverse";
 /**
  * A value for the [animation-play-state](https://drafts.csswg.org/css-animations/#animation-play-state) property.
  */
-export type AnimationPlayState = "running" | "paused";
+export type AnimationPlayState =
+  /**
+   * The animation is playing.
+   */
+  | "running"
+  /**
+   * The animation is paused.
+   */
+  | "paused";
 /**
  * A value for the [animation-fill-mode](https://drafts.csswg.org/css-animations/#animation-fill-mode) property.
  */
-export type AnimationFillMode = "none" | "forwards" | "backwards" | "both";
+export type AnimationFillMode =
+  /**
+   * The animation has no effect while not playing.
+   */
+  | "none"
+  /**
+   * After the animation, the ending values are applied.
+   */
+  | "forwards"
+  /**
+   * Before the animation, the starting values are applied.
+   */
+  | "backwards"
+  /**
+   * Both forwards and backwards apply.
+   */
+  | "both";
 /**
  * A value for the [animation-composition](https://drafts.csswg.org/css-animations-2/#animation-composition) property.
  */
-export type AnimationComposition = "replace" | "add" | "accumulate";
+export type AnimationComposition =
+  /**
+   * The result of compositing the effect value with the underlying value is simply the effect value.
+   */
+  | "replace"
+  /**
+   * The effect value is added to the underlying value.
+   */
+  | "add"
+  /**
+   * The effect value is accumulated onto the underlying value.
+   */
+  | "accumulate";
 /**
  * A value for the [animation-timeline](https://drafts.csswg.org/css-animations-2/#animation-timeline) property.
  */
 export type AnimationTimeline =
+  /**
+   * The animation’s timeline is a DocumentTimeline, more specifically the default document timeline.
+   */
   | {
       type: "auto";
     }
+  /**
+   * The animation is not associated with a timeline.
+   */
   | {
       type: "none";
     }
+  /**
+   * A timeline referenced by name.
+   */
   | {
       type: "dashed-ident";
       value: String;
     }
+  /**
+   * The scroll() function.
+   */
   | {
       type: "scroll";
       value: ScrollTimeline;
     }
+  /**
+   * The view() function.
+   */
   | {
       type: "view";
       value: ViewTimeline;
@@ -5616,18 +7656,43 @@ export type AnimationTimeline =
 /**
  * A scroll axis, used in the `scroll()` function.
  */
-export type ScrollAxis = "block" | "inline" | "x" | "y";
+export type ScrollAxis =
+  /**
+   * Specifies to use the measure of progress along the block axis of the scroll container.
+   */
+  | "block"
+  /**
+   * Specifies to use the measure of progress along the inline axis of the scroll container.
+   */
+  | "inline"
+  /**
+   * Specifies to use the measure of progress along the horizontal axis of the scroll container.
+   */
+  | "x"
+  /**
+   * Specifies to use the measure of progress along the vertical axis of the scroll container.
+   */
+  | "y";
 /**
  * A scroller, used in the `scroll()` function.
  */
-export type Scroller = "root" | "nearest" | "self";
+export type Scroller =
+  /**
+   * Specifies to use the document viewport as the scroll container.
+   */
+  | "root"
+  /**
+   * Specifies to use the nearest ancestor scroll container.
+   */
+  | "nearest"
+  /**
+   * Specifies to use the element’s own principal box as the scroll container.
+   */
+  | "self";
 /**
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_LengthPercentageOrAuto = [LengthPercentageOrAuto, LengthPercentageOrAuto];
 /**
@@ -5638,20 +7703,50 @@ export type AnimationRangeStart = AnimationAttachmentRange;
  * A value for the [animation-range-start](https://drafts.csswg.org/scroll-animations/#animation-range-start) or [animation-range-end](https://drafts.csswg.org/scroll-animations/#animation-range-end) property.
  */
 export type AnimationAttachmentRange =
-  "normal" | DimensionPercentageFor_LengthValue | {
-    /**
-     * The name of the timeline range.
-     */
-    name: TimelineRangeName;
-    /**
-     * The offset from the start of the named timeline range.
-     */
-    offset: DimensionPercentageFor_LengthValue;
+  /**
+   * The start of the animation’s attachment range is the start of its associated timeline.
+   */
+  "normal"
+  /**
+   * The animation attachment range starts at the specified point on the timeline measuring from the start of the timeline.
+   */ | DimensionPercentageFor_LengthValue | {
+   /**
+    * The name of the timeline range.
+    */
+   name: TimelineRangeName;
+   /**
+    * The offset from the start of the named timeline range.
+    */
+   offset: DimensionPercentageFor_LengthValue;
   };
 /**
  * A [view progress timeline range](https://drafts.csswg.org/scroll-animations/#view-timelines-ranges)
  */
-export type TimelineRangeName = "cover" | "contain" | "entry" | "exit" | "entry-crossing" | "exit-crossing";
+export type TimelineRangeName =
+  /**
+   * Represents the full range of the view progress timeline.
+   */
+  | "cover"
+  /**
+   * Represents the range during which the principal box is either fully contained by, or fully covers, its view progress visibility range within the scrollport.
+   */
+  | "contain"
+  /**
+   * Represents the range during which the principal box is entering the view progress visibility range.
+   */
+  | "entry"
+  /**
+   * Represents the range during which the principal box is exiting the view progress visibility range.
+   */
+  | "exit"
+  /**
+   * Represents the range during which the principal box crosses the end border edge.
+   */
+  | "entry-crossing"
+  /**
+   * Represents the range during which the principal box crosses the start border edge.
+   */
+  | "exit-crossing";
 /**
  * A value for the [animation-range-end](https://drafts.csswg.org/scroll-animations/#animation-range-end) property.
  */
@@ -5660,110 +7755,149 @@ export type AnimationRangeEnd = AnimationAttachmentRange;
  * An individual [transform function](https://www.w3.org/TR/2019/CR-css-transforms-1-20190214/#two-d-transform-functions).
  */
 export type Transform =
+  /**
+   * A 2D translation.
+   */
   | {
       type: "translate";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [DimensionPercentageFor_LengthValue, DimensionPercentageFor_LengthValue];
     }
+  /**
+   * A translation in the X direction.
+   */
   | {
       type: "translateX";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A translation in the Y direction.
+   */
   | {
       type: "translateY";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A translation in the Z direction.
+   */
   | {
       type: "translateZ";
       value: Length;
     }
+  /**
+   * A 3D translation.
+   */
   | {
       type: "translate3d";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [DimensionPercentageFor_LengthValue, DimensionPercentageFor_LengthValue, Length];
     }
+  /**
+   * A 2D scale.
+   */
   | {
       type: "scale";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [NumberOrPercentage, NumberOrPercentage];
     }
+  /**
+   * A scale in the X direction.
+   */
   | {
       type: "scaleX";
       value: NumberOrPercentage;
     }
+  /**
+   * A scale in the Y direction.
+   */
   | {
       type: "scaleY";
       value: NumberOrPercentage;
     }
+  /**
+   * A scale in the Z direction.
+   */
   | {
       type: "scaleZ";
       value: NumberOrPercentage;
     }
+  /**
+   * A 3D scale.
+   */
   | {
       type: "scale3d";
-      /**
-       * @minItems 3
-       * @maxItems 3
-       */
       value: [NumberOrPercentage, NumberOrPercentage, NumberOrPercentage];
     }
+  /**
+   * A 2D rotation.
+   */
   | {
       type: "rotate";
       value: Angle;
     }
+  /**
+   * A rotation around the X axis.
+   */
   | {
       type: "rotateX";
       value: Angle;
     }
+  /**
+   * A rotation around the Y axis.
+   */
   | {
       type: "rotateY";
       value: Angle;
     }
+  /**
+   * A rotation around the Z axis.
+   */
   | {
       type: "rotateZ";
       value: Angle;
     }
+  /**
+   * A 3D rotation.
+   */
   | {
       type: "rotate3d";
-      /**
-       * @minItems 4
-       * @maxItems 4
-       */
       value: [number, number, number, Angle];
     }
+  /**
+   * A 2D skew.
+   */
   | {
       type: "skew";
-      /**
-       * @minItems 2
-       * @maxItems 2
-       */
       value: [Angle, Angle];
     }
+  /**
+   * A skew along the X axis.
+   */
   | {
       type: "skewX";
       value: Angle;
     }
+  /**
+   * A skew along the Y axis.
+   */
   | {
       type: "skewY";
       value: Angle;
     }
+  /**
+   * A perspective transform.
+   */
   | {
       type: "perspective";
       value: Length;
     }
+  /**
+   * A 2D matrix transform.
+   */
   | {
       type: "matrix";
       value: MatrixForFloat;
     }
+  /**
+   * A 3D matrix transform.
+   */
   | {
       type: "matrix3d";
       value: Matrix3DForFloat;
@@ -5775,7 +7909,27 @@ export type TransformStyle = "flat" | "preserve3d";
 /**
  * A value for the [transform-box](https://drafts.csswg.org/css-transforms-1/#transform-box) property.
  */
-export type TransformBox = "content-box" | "border-box" | "fill-box" | "stroke-box" | "view-box";
+export type TransformBox =
+  /**
+   * Uses the content box as reference box.
+   */
+  | "content-box"
+  /**
+   * Uses the border box as reference box.
+   */
+  | "border-box"
+  /**
+   * Uses the object bounding box as reference box.
+   */
+  | "fill-box"
+  /**
+   * Uses the stroke bounding box as reference box.
+   */
+  | "stroke-box"
+  /**
+   * Uses the nearest SVG viewport as reference box.
+   */
+  | "view-box";
 /**
  * A value for the [backface-visibility](https://drafts.csswg.org/css-transforms-2/#backface-visibility-property) property.
  */
@@ -5784,9 +7938,15 @@ export type BackfaceVisibility = "visible" | "hidden";
  * A value for the [perspective](https://drafts.csswg.org/css-transforms-2/#perspective-property) property.
  */
 export type Perspective =
+  /**
+   * No perspective transform is applied.
+   */
   | {
       type: "none";
     }
+  /**
+   * Distance to the center of projection.
+   */
   | {
       type: "length";
       value: Length;
@@ -5795,26 +7955,38 @@ export type Perspective =
  * A value for the [translate](https://drafts.csswg.org/css-transforms-2/#propdef-translate) property.
  */
 export type Translate =
+  /**
+   * The "none" keyword.
+   */
   | "none"
+  /**
+   * The x, y, and z translations.
+   */
   | {
-    /**
-     * The x translation.
-     */
-    x: DimensionPercentageFor_LengthValue;
-    /**
-     * The y translation.
-     */
-    y: DimensionPercentageFor_LengthValue;
-    /**
-     * The z translation.
-     */
-    z: Length;
+   /**
+    * The x translation.
+    */
+   x: DimensionPercentageFor_LengthValue;
+   /**
+    * The y translation.
+    */
+   y: DimensionPercentageFor_LengthValue;
+   /**
+    * The z translation.
+    */
+   z: Length;
   };
 /**
  * A value for the [rotate](https://drafts.csswg.org/css-transforms-2/#propdef-rotate) property.
  */
 export type Rotate =
+  /**
+   * The `none` keyword.
+   */
   | "none"
+  /**
+   * Rotation on the x, y, and z axes.
+   */
   | {
       xyz: {
         /**
@@ -5839,64 +8011,256 @@ export type Rotate =
  * A value for the [scale](https://drafts.csswg.org/css-transforms-2/#propdef-scale) property.
  */
 export type Scale =
+  /**
+   * The "none" keyword.
+   */
   | "none"
+  /**
+   * Scale on the x, y, and z axis.
+   */
   | {
-    /**
-     * Scale on the x axis.
-     */
-    x: NumberOrPercentage;
-    /**
-     * Scale on the y axis.
-     */
-    y: NumberOrPercentage;
-    /**
-     * Scale on the z axis.
-     */
-    z: NumberOrPercentage;
+   /**
+    * Scale on the x axis.
+    */
+   x: NumberOrPercentage;
+   /**
+    * Scale on the y axis.
+    */
+   y: NumberOrPercentage;
+   /**
+    * Scale on the z axis.
+    */
+   z: NumberOrPercentage;
   };
 /**
  * Defines how text case should be transformed in the [text-transform](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#text-transform-property) property.
  */
-export type TextTransformCase = "none" | "uppercase" | "lowercase" | "capitalize";
+export type TextTransformCase =
+  /**
+   * Text should not be transformed.
+   */
+  | "none"
+  /**
+   * Text should be uppercased.
+   */
+  | "uppercase"
+  /**
+   * Text should be lowercased.
+   */
+  | "lowercase"
+  /**
+   * Each word should be capitalized.
+   */
+  | "capitalize";
 /**
  * A value for the [white-space](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#white-space-property) property.
  */
-export type WhiteSpace = "normal" | "pre" | "nowrap" | "pre-wrap" | "break-spaces" | "pre-line";
+export type WhiteSpace =
+  /**
+   * Sequences of white space are collapsed into a single character.
+   */
+  | "normal"
+  /**
+   * White space is not collapsed.
+   */
+  | "pre"
+  /**
+   * White space is collapsed, but no line wrapping occurs.
+   */
+  | "nowrap"
+  /**
+   * White space is preserved, but line wrapping occurs.
+   */
+  | "pre-wrap"
+  /**
+   * Like pre-wrap, but with different line breaking rules.
+   */
+  | "break-spaces"
+  /**
+   * White space is collapsed, but with different line breaking rules.
+   */
+  | "pre-line";
 /**
  * A value for the [word-break](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#word-break-property) property.
  */
-export type WordBreak = "normal" | "keep-all" | "break-all" | "break-word";
+export type WordBreak =
+  /**
+   * Words break according to their customary rules.
+   */
+  | "normal"
+  /**
+   * Breaking is forbidden within “words”.
+   */
+  | "keep-all"
+  /**
+   * Breaking is allowed within “words”.
+   */
+  | "break-all"
+  /**
+   * Breaking is allowed if there is no otherwise acceptable break points in a line.
+   */
+  | "break-word";
 /**
  * A value for the [line-break](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#line-break-property) property.
  */
-export type LineBreak = "auto" | "loose" | "normal" | "strict" | "anywhere";
+export type LineBreak =
+  /**
+   * The UA determines the set of line-breaking restrictions to use.
+   */
+  | "auto"
+  /**
+   * Breaks text using the least restrictive set of line-breaking rules.
+   */
+  | "loose"
+  /**
+   * Breaks text using the most common set of line-breaking rules.
+   */
+  | "normal"
+  /**
+   * Breaks text using the most stringent set of line-breaking rules.
+   */
+  | "strict"
+  /**
+   * There is a soft wrap opportunity around every typographic character unit.
+   */
+  | "anywhere";
 /**
  * A value for the [hyphens](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#hyphenation) property.
  */
-export type Hyphens = "none" | "manual" | "auto";
+export type Hyphens =
+  /**
+   * Words are not hyphenated.
+   */
+  | "none"
+  /**
+   * Words are only hyphenated where there are characters inside the word that explicitly suggest hyphenation opportunities.
+   */
+  | "manual"
+  /**
+   * Words may be broken at hyphenation opportunities determined automatically by the UA.
+   */
+  | "auto";
 /**
  * A value for the [overflow-wrap](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#overflow-wrap-property) property.
  */
-export type OverflowWrap = "normal" | "anywhere" | "break-word";
+export type OverflowWrap =
+  /**
+   * Lines may break only at allowed break points.
+   */
+  | "normal"
+  /**
+   * Breaking is allowed if there is no otherwise acceptable break points in a line.
+   */
+  | "anywhere"
+  /**
+   * As for anywhere except that soft wrap opportunities introduced by break-word are not considered when calculating min-content intrinsic sizes.
+   */
+  | "break-word";
 /**
  * A value for the [text-align](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#text-align-property) property.
  */
-export type TextAlign = "start" | "end" | "left" | "right" | "center" | "justify" | "match-parent" | "justify-all";
+export type TextAlign =
+  /**
+   * Inline-level content is aligned to the start edge of the line box.
+   */
+  | "start"
+  /**
+   * Inline-level content is aligned to the end edge of the line box.
+   */
+  | "end"
+  /**
+   * Inline-level content is aligned to the line-left edge of the line box.
+   */
+  | "left"
+  /**
+   * Inline-level content is aligned to the line-right edge of the line box.
+   */
+  | "right"
+  /**
+   * Inline-level content is centered within the line box.
+   */
+  | "center"
+  /**
+   * Text is justified according to the method specified by the text-justify property.
+   */
+  | "justify"
+  /**
+   * Matches the parent element.
+   */
+  | "match-parent"
+  /**
+   * Same as justify, but also justifies the last line.
+   */
+  | "justify-all";
 /**
  * A value for the [text-align-last](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#text-align-last-property) property.
  */
-export type TextAlignLast = "auto" | "start" | "end" | "left" | "right" | "center" | "justify" | "match-parent";
+export type TextAlignLast =
+  /**
+   * Content on the affected line is aligned per `text-align-all` unless set to `justify`, in which case it is start-aligned.
+   */
+  | "auto"
+  /**
+   * Inline-level content is aligned to the start edge of the line box.
+   */
+  | "start"
+  /**
+   * Inline-level content is aligned to the end edge of the line box.
+   */
+  | "end"
+  /**
+   * Inline-level content is aligned to the line-left edge of the line box.
+   */
+  | "left"
+  /**
+   * Inline-level content is aligned to the line-right edge of the line box.
+   */
+  | "right"
+  /**
+   * Inline-level content is centered within the line box.
+   */
+  | "center"
+  /**
+   * Text is justified according to the method specified by the text-justify property.
+   */
+  | "justify"
+  /**
+   * Matches the parent element.
+   */
+  | "match-parent";
 /**
  * A value for the [text-justify](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#text-justify-property) property.
  */
-export type TextJustify = "auto" | "none" | "inter-word" | "inter-character";
+export type TextJustify =
+  /**
+   * The UA determines the justification algorithm to follow.
+   */
+  | "auto"
+  /**
+   * Justification is disabled.
+   */
+  | "none"
+  /**
+   * Justification adjusts spacing at word separators only.
+   */
+  | "inter-word"
+  /**
+   * Justification adjusts spacing between each character.
+   */
+  | "inter-character";
 /**
  * A value for the [word-spacing](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#word-spacing-property) and [letter-spacing](https://www.w3.org/TR/2021/CRD-css-text-3-20210422/#letter-spacing-property) properties.
  */
 export type Spacing =
+  /**
+   * No additional spacing is applied.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Additional spacing between each word or letter.
+   */
   | {
       type: "length";
       value: Length;
@@ -5907,17 +8271,46 @@ export type OtherTextDecorationLine = "underline" | "overline" | "line-through" 
 /**
  * A value for the [text-decoration-style](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-decoration-style-property) property.
  */
-export type TextDecorationStyle = "solid" | "double" | "dotted" | "dashed" | "wavy";
+export type TextDecorationStyle =
+  /**
+   * A single line segment.
+   */
+  | "solid"
+  /**
+   * Two parallel solid lines with some space between them.
+   */
+  | "double"
+  /**
+   * A series of round dots.
+   */
+  | "dotted"
+  /**
+   * A series of square-ended dashes.
+   */
+  | "dashed"
+  /**
+   * A wavy line.
+   */
+  | "wavy";
 /**
  * A value for the [text-decoration-thickness](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-decoration-width-property) property.
  */
 export type TextDecorationThickness =
+  /**
+   * The UA chooses an appropriate thickness for text decoration lines.
+   */
   | {
       type: "auto";
     }
+  /**
+   * Use the thickness defined in the current font.
+   */
   | {
       type: "from-font";
     }
+  /**
+   * An explicit length.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
@@ -5925,14 +8318,32 @@ export type TextDecorationThickness =
 /**
  * A value for the [text-decoration-skip-ink](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-decoration-skip-ink-property) property.
  */
-export type TextDecorationSkipInk = "auto" | "none" | "all";
+export type TextDecorationSkipInk =
+  /**
+   * UAs may interrupt underlines and overlines.
+   */
+  | "auto"
+  /**
+   * UAs must interrupt underlines and overlines.
+   */
+  | "none"
+  /**
+   * UA must draw continuous underlines and overlines.
+   */
+  | "all";
 /**
  * A value for the [text-emphasis-style](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-emphasis-style-property) property.
  */
 export type TextEmphasisStyle =
+  /**
+   * No emphasis.
+   */
   | {
       type: "none";
     }
+  /**
+   * Defines the fill and shape of the marks.
+   */
   | {
       /**
        * The fill mode for the marks.
@@ -5944,6 +8355,9 @@ export type TextEmphasisStyle =
       shape?: TextEmphasisShape | null;
       type: "keyword";
     }
+  /**
+   * Display the given string as marks.
+   */
   | {
       type: "string";
       value: String;
@@ -5953,35 +8367,88 @@ export type TextEmphasisStyle =
  *
  * See [TextEmphasisStyle](TextEmphasisStyle).
  */
-export type TextEmphasisFillMode = "filled" | "open";
+export type TextEmphasisFillMode =
+  /**
+   * The shape is filled with solid color.
+   */
+  | "filled"
+  /**
+   * The shape is hollow.
+   */
+  | "open";
 /**
  * A text emphasis shape for the [text-emphasis-style](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-emphasis-style-property) property.
  *
  * See [TextEmphasisStyle](TextEmphasisStyle).
  */
-export type TextEmphasisShape = "dot" | "circle" | "double-circle" | "triangle" | "sesame";
+export type TextEmphasisShape =
+  /**
+   * Display small circles as marks.
+   */
+  | "dot"
+  /**
+   * Display large circles as marks.
+   */
+  | "circle"
+  /**
+   * Display double circles as marks.
+   */
+  | "double-circle"
+  /**
+   * Display triangles as marks.
+   */
+  | "triangle"
+  /**
+   * Display sesames as marks.
+   */
+  | "sesame";
 /**
  * A horizontal position keyword for the [text-emphasis-position](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-emphasis-position-property) property.
  *
  * See [TextEmphasisPosition](TextEmphasisPosition).
  */
-export type TextEmphasisPositionHorizontal = "left" | "right";
+export type TextEmphasisPositionHorizontal =
+  /**
+   * Draw marks to the right of the text in vertical typographic modes.
+   */
+  | "left"
+  /**
+   * Draw marks to the left of the text in vertical typographic modes.
+   */
+  | "right";
 /**
  * A vertical position keyword for the [text-emphasis-position](https://www.w3.org/TR/2020/WD-css-text-decor-4-20200506/#text-emphasis-position-property) property.
  *
  * See [TextEmphasisPosition](TextEmphasisPosition).
  */
-export type TextEmphasisPositionVertical = "over" | "under";
+export type TextEmphasisPositionVertical =
+  /**
+   * Draw marks over the text in horizontal typographic modes.
+   */
+  | "over"
+  /**
+   * Draw marks under the text in horizontal typographic modes.
+   */
+  | "under";
 /**
  * A value for the [text-size-adjust](https://w3c.github.io/csswg-drafts/css-size-adjust/#adjustment-control) property.
  */
 export type TextSizeAdjust =
+  /**
+   * Use the default size adjustment when displaying on a small device.
+   */
   | {
       type: "auto";
     }
+  /**
+   * No size adjustment when displaying on a small device.
+   */
   | {
       type: "none";
     }
+  /**
+   * When displaying on a small device, the font size is multiplied by this percentage.
+   */
   | {
       type: "percentage";
       value: number;
@@ -5989,19 +8456,83 @@ export type TextSizeAdjust =
 /**
  * A value for the [direction](https://drafts.csswg.org/css-writing-modes-3/#direction) property.
  */
-export type Direction2 = "ltr" | "rtl";
+export type Direction2 =
+  /**
+   * This value sets inline base direction (bidi directionality) to line-left-to-line-right.
+   */
+  | "ltr"
+  /**
+   * This value sets inline base direction (bidi directionality) to line-right-to-line-left.
+   */
+  | "rtl";
 /**
  * A value for the [unicode-bidi](https://drafts.csswg.org/css-writing-modes-3/#unicode-bidi) property.
  */
-export type UnicodeBidi = "normal" | "embed" | "isolate" | "bidi-override" | "isolate-override" | "plaintext";
+export type UnicodeBidi =
+  /**
+   * The box does not open an additional level of embedding.
+   */
+  | "normal"
+  /**
+   * If the box is inline, this value creates a directional embedding by opening an additional level of embedding.
+   */
+  | "embed"
+  /**
+   * On an inline box, this bidi-isolates its contents.
+   */
+  | "isolate"
+  /**
+   * This value puts the box’s immediate inline content in a directional override.
+   */
+  | "bidi-override"
+  /**
+   * This combines the isolation behavior of isolate with the directional override behavior of bidi-override.
+   */
+  | "isolate-override"
+  /**
+   * This value behaves as isolate except that the base directionality is determined using a heuristic rather than the direction property.
+   */
+  | "plaintext";
 /**
  * A value for the [box-decoration-break](https://www.w3.org/TR/css-break-3/#break-decoration) property.
  */
-export type BoxDecorationBreak = "slice" | "clone";
+export type BoxDecorationBreak =
+  /**
+   * The element is rendered with no breaks present, and then sliced by the breaks afterward.
+   */
+  | "slice"
+  /**
+   * Each box fragment is independently wrapped with the border, padding, and margin.
+   */
+  | "clone";
 /**
  * A value for the [resize](https://www.w3.org/TR/2021/WD-css-ui-4-20210316/#resize) property.
  */
-export type Resize = "none" | "both" | "horizontal" | "vertical" | "block" | "inline";
+export type Resize =
+  /**
+   * The element does not allow resizing.
+   */
+  | "none"
+  /**
+   * The element is resizable in both the x and y directions.
+   */
+  | "both"
+  /**
+   * The element is resizable in the x direction.
+   */
+  | "horizontal"
+  /**
+   * The element is resizable in the y direction.
+   */
+  | "vertical"
+  /**
+   * The element is resizable in the block direction, according to the writing mode.
+   */
+  | "block"
+  /**
+   * The element is resizable in the inline direction, according to the writing mode.
+   */
+  | "inline";
 /**
  * A pre-defined [cursor](https://www.w3.org/TR/2021/WD-css-ui-4-20210316/#cursor) value, used in the `cursor` property.
  *
@@ -6048,9 +8579,15 @@ export type CursorKeyword =
  * A value for the [caret-color](https://www.w3.org/TR/2021/WD-css-ui-4-20210316/#caret-color) property.
  */
 export type ColorOrAuto =
+  /**
+   * The `currentColor`, adjusted by the UA to ensure contrast against the background.
+   */
   | {
       type: "auto";
     }
+  /**
+   * A color.
+   */
   | {
       type: "color";
       value: CssColor;
@@ -6058,27 +8595,80 @@ export type ColorOrAuto =
 /**
  * A value for the [caret-animation](https://drafts.csswg.org/css-ui-4/#caret-animation) property.
  */
-export type CaretAnimation = "auto" | "manual";
+export type CaretAnimation =
+  /**
+   * The caret blinks.
+   */
+  | "auto"
+  /**
+   * The caret does not blink.
+   */
+  | "manual";
 /**
  * A value for the [caret-shape](https://www.w3.org/TR/2021/WD-css-ui-4-20210316/#caret-shape) property.
  */
-export type CaretShape = "auto" | "bar" | "block" | "underscore";
+export type CaretShape =
+  /**
+   * The UA determines the caret shape.
+   */
+  | "auto"
+  /**
+   * A thin bar caret.
+   */
+  | "bar"
+  /**
+   * A rectangle caret.
+   */
+  | "block"
+  /**
+   * An underscore caret.
+   */
+  | "underscore";
 /**
  * A value for the [user-select](https://www.w3.org/TR/2021/WD-css-ui-4-20210316/#content-selection) property.
  */
-export type UserSelect = "auto" | "text" | "none" | "contain" | "all";
+export type UserSelect =
+  /**
+   * The UA determines whether text is selectable.
+   */
+  | "auto"
+  /**
+   * Text is selectable.
+   */
+  | "text"
+  /**
+   * Text is not selectable.
+   */
+  | "none"
+  /**
+   * Text selection is contained to the element.
+   */
+  | "contain"
+  /**
+   * Only the entire element is selectable.
+   */
+  | "all";
 export type Appearance = string;
 /**
  * A value for the [list-style-type](https://www.w3.org/TR/2020/WD-css-lists-3-20201117/#text-markers) property.
  */
 export type ListStyleType =
+  /**
+   * No marker.
+   */
   | {
       type: "none";
     }
+  /**
+   * An explicit marker string.
+   */
   | {
       type: "string";
       value: String;
     }
+  /**
+   * A named counter style.
+   */
   | {
       type: "counter-style";
       value: CounterStyle;
@@ -6087,14 +8677,23 @@ export type ListStyleType =
  * A [counter-style](https://www.w3.org/TR/css-counter-styles-3/#typedef-counter-style) name.
  */
 export type CounterStyle =
+  /**
+   * A predefined counter style name.
+   */
   | {
       type: "predefined";
       value: PredefinedCounterStyle;
     }
+  /**
+   * A custom counter style name.
+   */
   | {
       type: "name";
       value: String;
     }
+  /**
+   * An inline [`symbols()`](https://www.w3.org/TR/css-counter-styles-3/#symbols-function) definition.
+   */
   | {
       /**
        * The symbols.
@@ -6102,8 +8701,10 @@ export type CounterStyle =
       symbols: Symbol[];
       /**
        * The counter system.
+       *
+       * @default "symbolic"
        */
-      system?: SymbolsType & string;
+      system?: SymbolsType;
       type: "symbols";
     };
 /**
@@ -6170,10 +8771,16 @@ export type PredefinedCounterStyle =
  * See [CounterStyle](CounterStyle).
  */
 export type Symbol =
+  /**
+   * A string.
+   */
   | {
       type: "string";
       value: String;
     }
+  /**
+   * An image.
+   */
   | {
       type: "image";
       value: Image;
@@ -6187,7 +8794,15 @@ export type SymbolsType = "cyclic" | "numeric" | "alphabetic" | "symbolic" | "fi
 /**
  * A value for the [list-style-position](https://www.w3.org/TR/2020/WD-css-lists-3-20201117/#list-style-position-property) property.
  */
-export type ListStylePosition = "inside" | "outside";
+export type ListStylePosition =
+  /**
+   * The list marker is placed inside the element.
+   */
+  | "inside"
+  /**
+   * The list marker is placed outside the element.
+   */
+  | "outside";
 /**
  * A value for the [marker-side](https://www.w3.org/TR/2020/WD-css-lists-3-20201117/#marker-side) property.
  */
@@ -6196,6 +8811,9 @@ export type MarkerSide = "match-self" | "match-parent";
  * An SVG [`<paint>`](https://www.w3.org/TR/SVG2/painting.html#SpecifyingPaint) value used in the `fill` and `stroke` properties.
  */
 export type SVGPaint =
+  /**
+   * A URL reference to a paint server element, e.g. `linearGradient`, `radialGradient`, and `pattern`.
+   */
   | {
       /**
        * A fallback to be used used in case the paint server cannot be resolved.
@@ -6207,16 +8825,28 @@ export type SVGPaint =
        */
       url: Url;
     }
+  /**
+   * A solid color paint.
+   */
   | {
       type: "color";
       value: CssColor;
     }
+  /**
+   * Use the paint value of fill from a context element.
+   */
   | {
       type: "context-fill";
     }
+  /**
+   * Use the paint value of stroke from a context element.
+   */
   | {
       type: "context-stroke";
     }
+  /**
+   * No paint.
+   */
   | {
       type: "none";
     };
@@ -6226,9 +8856,15 @@ export type SVGPaint =
  * See [SVGPaint](SVGPaint).
  */
 export type SVGPaintFallback =
+  /**
+   * No fallback.
+   */
   | {
       type: "none";
     }
+  /**
+   * A solid color.
+   */
   | {
       type: "color";
       value: CssColor;
@@ -6238,22 +8874,68 @@ export type SVGPaintFallback =
  *
  * See [Polygon](Polygon).
  */
-export type FillRule = "nonzero" | "evenodd";
+export type FillRule =
+  /**
+   * The `nonzero` fill rule.
+   */
+  | "nonzero"
+  /**
+   * The `evenodd` fill rule.
+   */
+  | "evenodd";
 /**
  * A value for the [stroke-linecap](https://www.w3.org/TR/SVG2/painting.html#LineCaps) property.
  */
-export type StrokeLinecap = "butt" | "round" | "square";
+export type StrokeLinecap =
+  /**
+   * The stroke does not extend beyond its endpoints.
+   */
+  | "butt"
+  /**
+   * The ends of the stroke are rounded.
+   */
+  | "round"
+  /**
+   * The ends of the stroke are squared.
+   */
+  | "square";
 /**
  * A value for the [stroke-linejoin](https://www.w3.org/TR/SVG2/painting.html#LineJoin) property.
  */
-export type StrokeLinejoin = "miter" | "miter-clip" | "round" | "bevel" | "arcs";
+export type StrokeLinejoin =
+  /**
+   * A sharp corner is to be used to join path segments.
+   */
+  | "miter"
+  /**
+   * Same as `miter` but clipped beyond `stroke-miterlimit`.
+   */
+  | "miter-clip"
+  /**
+   * A round corner is to be used to join path segments.
+   */
+  | "round"
+  /**
+   * A bevelled corner is to be used to join path segments.
+   */
+  | "bevel"
+  /**
+   * An arcs corner is to be used to join path segments.
+   */
+  | "arcs";
 /**
  * A value for the [stroke-dasharray](https://www.w3.org/TR/SVG2/painting.html#StrokeDashing) property.
  */
 export type StrokeDasharray =
+  /**
+   * No dashing is used.
+   */
   | {
       type: "none";
     }
+  /**
+   * Specifies a dashing pattern to use.
+   */
   | {
       type: "values";
       value: DimensionPercentageFor_LengthValue[];
@@ -6262,9 +8944,15 @@ export type StrokeDasharray =
  * A value for the [marker](https://www.w3.org/TR/SVG2/painting.html#VertexMarkerProperties) properties.
  */
 export type Marker =
+  /**
+   * No marker.
+   */
   | {
       type: "none";
     }
+  /**
+   * A url reference to a `<marker>` element.
+   */
   | {
       type: "url";
       value: Url;
@@ -6272,34 +8960,111 @@ export type Marker =
 /**
  * A value for the [color-interpolation](https://www.w3.org/TR/SVG2/painting.html#ColorInterpolation) property.
  */
-export type ColorInterpolation = "auto" | "srgb" | "linearrgb";
+export type ColorInterpolation =
+  /**
+   * The UA can choose between sRGB or linearRGB.
+   */
+  | "auto"
+  /**
+   * Color interpolation occurs in the sRGB color space.
+   */
+  | "srgb"
+  /**
+   * Color interpolation occurs in the linearized RGB color space
+   */
+  | "linearrgb";
 /**
  * A value for the [color-rendering](https://www.w3.org/TR/SVG2/painting.html#ColorRendering) property.
  */
-export type ColorRendering = "auto" | "optimizespeed" | "optimizequality";
+export type ColorRendering =
+  /**
+   * The UA can choose a tradeoff between speed and quality.
+   */
+  | "auto"
+  /**
+   * The UA shall optimize speed over quality.
+   */
+  | "optimizespeed"
+  /**
+   * The UA shall optimize quality over speed.
+   */
+  | "optimizequality";
 /**
  * A value for the [shape-rendering](https://www.w3.org/TR/SVG2/painting.html#ShapeRendering) property.
  */
-export type ShapeRendering = "auto" | "optimizespeed" | "crispedges" | "geometricprecision";
+export type ShapeRendering =
+  /**
+   * The UA can choose an appropriate tradeoff.
+   */
+  | "auto"
+  /**
+   * The UA shall optimize speed.
+   */
+  | "optimizespeed"
+  /**
+   * The UA shall optimize crisp edges.
+   */
+  | "crispedges"
+  /**
+   * The UA shall optimize geometric precision.
+   */
+  | "geometricprecision";
 /**
  * A value for the [text-rendering](https://www.w3.org/TR/SVG2/painting.html#TextRendering) property.
  */
-export type TextRendering = "auto" | "optimizespeed" | "optimizelegibility" | "geometricprecision";
+export type TextRendering =
+  /**
+   * The UA can choose an appropriate tradeoff.
+   */
+  | "auto"
+  /**
+   * The UA shall optimize speed.
+   */
+  | "optimizespeed"
+  /**
+   * The UA shall optimize legibility.
+   */
+  | "optimizelegibility"
+  /**
+   * The UA shall optimize geometric precision.
+   */
+  | "geometricprecision";
 /**
  * A value for the [image-rendering](https://www.w3.org/TR/SVG2/painting.html#ImageRendering) property.
  */
-export type ImageRendering = "auto" | "optimizespeed" | "optimizequality";
+export type ImageRendering =
+  /**
+   * The UA can choose a tradeoff between speed and quality.
+   */
+  | "auto"
+  /**
+   * The UA shall optimize speed over quality.
+   */
+  | "optimizespeed"
+  /**
+   * The UA shall optimize quality over speed.
+   */
+  | "optimizequality";
 /**
  * A value for the [clip-path](https://www.w3.org/TR/css-masking-1/#the-clip-path) property.
  */
 export type ClipPath =
+  /**
+   * No clip path.
+   */
   | {
       type: "none";
     }
+  /**
+   * A url reference to an SVG path element.
+   */
   | {
       type: "url";
       value: Url;
     }
+  /**
+   * A basic shape, positioned according to the reference box.
+   */
   | {
       /**
        * A reference box that the shape is positioned according to.
@@ -6311,6 +9076,9 @@ export type ClipPath =
       shape: BasicShape;
       type: "shape";
     }
+  /**
+   * A reference box.
+   */
   | {
       type: "box";
       value: GeometryBox;
@@ -6319,29 +9087,62 @@ export type ClipPath =
  * A [`<geometry-box>`](https://www.w3.org/TR/css-masking-1/#typedef-geometry-box) value as used in the `mask-clip` and `clip-path` properties.
  */
 export type GeometryBox =
+  /**
+   * The painted content is clipped to the content box.
+   */
   | "border-box"
+  /**
+   * The painted content is clipped to the padding box.
+   */
   | "padding-box"
+  /**
+   * The painted content is clipped to the border box.
+   */
   | "content-box"
+  /**
+   * The painted content is clipped to the margin box.
+   */
   | "margin-box"
+  /**
+   * The painted content is clipped to the object bounding box.
+   */
   | "fill-box"
+  /**
+   * The painted content is clipped to the stroke bounding box.
+   */
   | "stroke-box"
+  /**
+   * Uses the nearest SVG viewport as reference box.
+   */
   | "view-box";
 /**
  * A CSS [`<basic-shape>`](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions) value.
  */
 export type BasicShape =
+  /**
+   * An inset rectangle.
+   */
   | {
       type: "inset";
       value: InsetRect;
     }
+  /**
+   * A circle.
+   */
   | {
       type: "circle";
       value: Circle2;
     }
+  /**
+   * An ellipse.
+   */
   | {
       type: "ellipse";
       value: Ellipse2;
     }
+  /**
+   * A polygon.
+   */
   | {
       type: "polygon";
       value: Polygon;
@@ -6350,9 +9151,6 @@ export type BasicShape =
  * A generic value that represents a value for four sides of a box, e.g. border-width, margin, padding, etc.
  *
  * When serialized, as few components as possible are written when there are duplicate values.
- *
- * @minItems 4
- * @maxItems 4
  */
 export type RectFor_DimensionPercentageFor_LengthValue = [
   DimensionPercentageFor_LengthValue,
@@ -6364,67 +9162,162 @@ export type RectFor_DimensionPercentageFor_LengthValue = [
  * A [`<shape-radius>`](https://www.w3.org/TR/css-shapes-1/#typedef-shape-radius) value that defines the radius of a `circle()` or `ellipse()` shape.
  */
 export type ShapeRadius =
+  /**
+   * An explicit length or percentage.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * The length from the center to the closest side of the box.
+   */
   | {
       type: "closest-side";
     }
+  /**
+   * The length from the center to the farthest side of the box.
+   */
   | {
       type: "farthest-side";
     };
 /**
  * A value for the [mask-mode](https://www.w3.org/TR/css-masking-1/#the-mask-mode) property.
  */
-export type MaskMode = "luminance" | "alpha" | "match-source";
+export type MaskMode =
+  /**
+   * The luminance values of the mask image is used.
+   */
+  | "luminance"
+  /**
+   * The alpha values of the mask image is used.
+   */
+  | "alpha"
+  /**
+   * If an SVG source is used, the value matches the `mask-type` property. Otherwise, the alpha values are used.
+   */
+  | "match-source";
 /**
  * A value for the [mask-clip](https://www.w3.org/TR/css-masking-1/#the-mask-clip) property.
  */
 export type MaskClip =
+  /**
+   * A geometry box.
+   */
   | {
       type: "geometry-box";
       value: GeometryBox;
     }
+  /**
+   * The painted content is not clipped.
+   */
   | {
       type: "no-clip";
     };
 /**
  * A value for the [mask-composite](https://www.w3.org/TR/css-masking-1/#the-mask-composite) property.
  */
-export type MaskComposite = "add" | "subtract" | "intersect" | "exclude";
+export type MaskComposite =
+  /**
+   * The source is placed over the destination.
+   */
+  | "add"
+  /**
+   * The source is placed, where it falls outside of the destination.
+   */
+  | "subtract"
+  /**
+   * The parts of source that overlap the destination, replace the destination.
+   */
+  | "intersect"
+  /**
+   * The non-overlapping regions of source and destination are combined.
+   */
+  | "exclude";
 /**
  * A value for the [mask-type](https://www.w3.org/TR/css-masking-1/#the-mask-type) property.
  */
-export type MaskType = "luminance" | "alpha";
+export type MaskType =
+  /**
+   * The luminance values of the mask is used.
+   */
+  | "luminance"
+  /**
+   * The alpha values of the mask is used.
+   */
+  | "alpha";
 /**
  * A value for the [mask-border-mode](https://www.w3.org/TR/css-masking-1/#the-mask-border-mode) property.
  */
-export type MaskBorderMode = "luminance" | "alpha";
+export type MaskBorderMode =
+  /**
+   * The luminance values of the mask image is used.
+   */
+  | "luminance"
+  /**
+   * The alpha values of the mask image is used.
+   */
+  | "alpha";
 /**
  * A value for the [-webkit-mask-composite](https://developer.mozilla.org/en-US/docs/Web/CSS/-webkit-mask-composite) property.
  *
  * See also [MaskComposite](MaskComposite).
  */
 export type WebKitMaskComposite =
-  | ("clear" | "copy" | "source-atop" | "destination-over" | "destination-in" | "destination-out" | "destination-atop")
+  | "clear"
+  | "copy"
+  | "source-atop"
+  | "destination-over"
+  | "destination-in"
+  | "destination-out"
+  | "destination-atop"
+  /**
+   * Equivalent to `add` in the standard `mask-composite` syntax.
+   */
   | "source-over"
+  /**
+   * Equivalent to `intersect` in the standard `mask-composite` syntax.
+   */
   | "source-in"
+  /**
+   * Equivalent to `subtract` in the standard `mask-composite` syntax.
+   */
   | "source-out"
+  /**
+   * Equivalent to `exclude` in the standard `mask-composite` syntax.
+   */
   | "xor";
 /**
  * A value for the [-webkit-mask-source-type](https://github.com/WebKit/WebKit/blob/6eece09a1c31e47489811edd003d1e36910e9fd3/Source/WebCore/css/CSSProperties.json#L6578-L6587) property.
  *
  * See also [MaskMode](MaskMode).
  */
-export type WebKitMaskSourceType = "auto" | "luminance" | "alpha";
+export type WebKitMaskSourceType =
+  /**
+   * Equivalent to `match-source` in the standard `mask-mode` syntax.
+   */
+  | "auto"
+  /**
+   * The luminance values of the mask image is used.
+   */
+  | "luminance"
+  /**
+   * The alpha values of the mask image is used.
+   */
+  | "alpha";
 /**
  * A value for the [filter](https://drafts.fxtf.org/filter-effects-1/#FilterProperty) and [backdrop-filter](https://drafts.fxtf.org/filter-effects-2/#BackdropFilterProperty) properties.
  */
 export type FilterList =
+  /**
+   * The `none` keyword.
+   */
   | {
       type: "none";
     }
+  /**
+   * A list of filter functions.
+   */
   | {
       type: "filters";
       value: Filter[];
@@ -6433,46 +9326,79 @@ export type FilterList =
  * A [filter](https://drafts.fxtf.org/filter-effects-1/#filter-functions) function.
  */
 export type Filter =
+  /**
+   * A `blur()` filter.
+   */
   | {
       type: "blur";
       value: Length;
     }
+  /**
+   * A `brightness()` filter.
+   */
   | {
       type: "brightness";
       value: NumberOrPercentage;
     }
+  /**
+   * A `contrast()` filter.
+   */
   | {
       type: "contrast";
       value: NumberOrPercentage;
     }
+  /**
+   * A `grayscale()` filter.
+   */
   | {
       type: "grayscale";
       value: NumberOrPercentage;
     }
+  /**
+   * A `hue-rotate()` filter.
+   */
   | {
       type: "hue-rotate";
       value: Angle;
     }
+  /**
+   * An `invert()` filter.
+   */
   | {
       type: "invert";
       value: NumberOrPercentage;
     }
+  /**
+   * An `opacity()` filter.
+   */
   | {
       type: "opacity";
       value: NumberOrPercentage;
     }
+  /**
+   * A `saturate()` filter.
+   */
   | {
       type: "saturate";
       value: NumberOrPercentage;
     }
+  /**
+   * A `sepia()` filter.
+   */
   | {
       type: "sepia";
       value: NumberOrPercentage;
     }
+  /**
+   * A `drop-shadow()` filter.
+   */
   | {
       type: "drop-shadow";
       value: DropShadow;
     }
+  /**
+   * A `url()` reference to an SVG filter.
+   */
   | {
       type: "url";
       value: Url;
@@ -6481,31 +9407,91 @@ export type Filter =
  * A [`<blend-mode>`](https://www.w3.org/TR/compositing-1/#ltblendmodegt) value.
  */
 export type BlendMode =
+  /**
+   * The default blend mode; the top layer is drawn over the bottom layer.
+   */
   | "normal"
+  /**
+   * The source and destination are multiplied.
+   */
   | "multiply"
+  /**
+   * Multiplies the complements of the backdrop and source, then complements the result.
+   */
   | "screen"
+  /**
+   * Multiplies or screens, depending on the backdrop color.
+   */
   | "overlay"
+  /**
+   * Selects the darker of the backdrop and source.
+   */
   | "darken"
+  /**
+   * Selects the lighter of the backdrop and source.
+   */
   | "lighten"
+  /**
+   * Brightens the backdrop to reflect the source.
+   */
   | "color-dodge"
+  /**
+   * Darkens the backdrop to reflect the source.
+   */
   | "color-burn"
+  /**
+   * Multiplies or screens, depending on the source color.
+   */
   | "hard-light"
+  /**
+   * Darkens or lightens, depending on the source color.
+   */
   | "soft-light"
+  /**
+   * Subtracts the darker from the lighter.
+   */
   | "difference"
+  /**
+   * Similar to difference, but with lower contrast.
+   */
   | "exclusion"
+  /**
+   * The hue of the source with the saturation and luminosity of the backdrop.
+   */
   | "hue"
+  /**
+   * The saturation of the source with the hue and luminosity of the backdrop.
+   */
   | "saturation"
+  /**
+   * The hue and saturation of the source with the luminosity of the backdrop.
+   */
   | "color"
+  /**
+   * The luminosity of the source with the hue and saturation of the backdrop.
+   */
   | "luminosity"
+  /**
+   * Adds the source to the backdrop, producing a darker result.
+   */
   | "plus-darker"
+  /**
+   * Adds the source to the backdrop, producing a lighter result.
+   */
   | "plus-lighter";
 /**
  * A value for the [z-index](https://drafts.csswg.org/css2/#z-index) property.
  */
 export type ZIndex =
+  /**
+   * The `auto` keyword.
+   */
   | {
       type: "auto";
     }
+  /**
+   * An integer value.
+   */
   | {
       type: "integer";
       value: number;
@@ -6513,14 +9499,36 @@ export type ZIndex =
 /**
  * A value for the [container-type](https://drafts.csswg.org/css-contain-3/#container-type) property. Establishes the element as a query container for the purpose of container queries.
  */
-export type ContainerType = "normal" | "inline-size" | "size" | "scroll-state";
+export type ContainerType =
+  /**
+   * The element is not a query container for any container size queries, but remains a query container for container style queries.
+   */
+  | "normal"
+  /**
+   * Establishes a query container for container size queries on the container’s own inline axis.
+   */
+  | "inline-size"
+  /**
+   * Establishes a query container for container size queries on both the inline and block axis.
+   */
+  | "size"
+  /**
+   * Establishes a query container for container scroll-state queries
+   */
+  | "scroll-state";
 /**
  * A value for the [container-name](https://drafts.csswg.org/css-contain-3/#container-name) property.
  */
 export type ContainerNameList =
+  /**
+   * The `none` keyword.
+   */
   | {
       type: "none";
     }
+  /**
+   * A list of container names.
+   */
   | {
       type: "names";
       value: String[];
@@ -6529,29 +9537,87 @@ export type ContainerNameList =
  * A value for the [view-transition-name](https://drafts.csswg.org/css-view-transitions-1/#view-transition-name-prop) property.
  */
 export type ViewTransitionName =
-  "none" | "auto" | "match-element" | String;
+  /**
+   * The element will not participate independently in a view transition.
+   */
+  "none"
+  /**
+   * The `auto` keyword.
+   */ | "auto"
+  /**
+   * The `match-element` keyword. The element's view-transition-name is derived from its identity.
+   */ | "match-element"
+  /**
+   * A custom name.
+   */ | String;
 /**
  * The `none` keyword, or a space-separated list of custom idents.
  */
 export type NoneOrCustomIdentList =
-  "none" | String[];
+  /**
+   * None.
+   */
+  "none"
+  /**
+   * A list of idents.
+   */ | String[];
 /**
  * A value for the [view-transition-group](https://drafts.csswg.org/css-view-transitions-2/#view-transition-group-prop) property.
  */
 export type ViewTransitionGroup =
-  "normal" | "contain" | "nearest" | String;
+  /**
+   * The `normal` keyword.
+   */
+  "normal"
+  /**
+   * The `contain` keyword.
+   */ | "contain"
+  /**
+   * The `nearest` keyword.
+   */ | "nearest"
+  /**
+   * A custom group.
+   */ | String;
 /**
  * A value for the [print-color-adjust](https://drafts.csswg.org/css-color-adjust/#propdef-print-color-adjust) property.
  */
-export type PrintColorAdjust = "economy" | "exact";
+export type PrintColorAdjust =
+  /**
+   * The user agent is allowed to make adjustments to the element as it deems appropriate.
+   */
+  | "economy"
+  /**
+   * The user agent is not allowed to make adjustments to the element.
+   */
+  | "exact";
 /**
  * A [CSS-wide keyword](https://drafts.csswg.org/css-cascade-5/#defaulting-keywords).
  */
-export type CSSWideKeyword = "initial" | "inherit" | "unset" | "revert" | "revert-layer";
+export type CSSWideKeyword =
+  /**
+   * The property's initial value.
+   */
+  | "initial"
+  /**
+   * The property's computed value on the parent element.
+   */
+  | "inherit"
+  /**
+   * Either inherit or initial depending on whether the property is inherited.
+   */
+  | "unset"
+  /**
+   * Rolls back the cascade to the cascaded value of the earlier origin.
+   */
+  | "revert"
+  /**
+   * Rolls back the cascade to the value of the previous cascade layer.
+   */
+  | "revert-layer";
 /**
  * A CSS custom property name.
  */
-export type CustomPropertyName = String | String;
+export type CustomPropertyName = String;
 export type SelectorComponent =
   | {
       type: "combinator";
@@ -6560,21 +9626,20 @@ export type SelectorComponent =
   | {
       type: "universal";
     }
-  | (
+  | ((
       | {
-          type: "namespace";
           kind: "none";
         }
       | {
-          type: "namespace";
           kind: "any";
         }
       | {
-          type: "namespace";
           kind: "named";
           prefix: string;
         }
-    )
+    ) & {
+      type: "namespace";
+    })
   | {
       name: string;
       type: "type";
@@ -6593,26 +9658,49 @@ export type SelectorComponent =
       operation?: AttrOperation | null;
       type: "attribute";
     }
-  | ({
+  | ((TSPseudoClass | PseudoClass) & {
       type: "pseudo-class";
-    } & (TSPseudoClass | PseudoClass))
-  | ({
+    })
+  | ((BuiltinPseudoElement | PseudoElement) & {
       type: "pseudo-element";
-    } & (BuiltinPseudoElement | PseudoElement))
+    })
   | {
       type: "nesting";
     };
 export type Combinator =
-  | ("child" | "descendant" | "next-sibling" | "later-sibling")
+  | "child"
+  | "descendant"
+  | "next-sibling"
+  | "later-sibling"
+  /**
+   * A dummy combinator we use to the left of pseudo-elements.
+   *
+   * It serializes as the empty string, and acts effectively as a child combinator in most cases.  If we ever actually start using a child combinator for this, we will need to fix up the way hashes are computed for revalidation selectors.
+   */
   | "pseudo-element"
+  /**
+   * Another combinator used for ::slotted(), which represent the jump from a node to its assigned slot.
+   */
   | "slot-assignment"
+  /**
+   * Another combinator used for `::part()`, which represents the jump from the part to the containing shadow host.
+   */
   | "part"
+  /**
+   * Non-standard Vue >>> combinator. https://vue-loader.vuejs.org/guide/scoped-css.html#deep-selectors
+   */
   | "deep-descendant"
+  /**
+   * Non-standard /deep/ combinator. Appeared in early versions of the css-scoping-1 specification: https://www.w3.org/TR/2014/WD-css-scoping-1-20140403/#deep-combinator And still supported as an alias for >>> by Vue.
+   */
   | "deep";
 export type NamespaceConstraint =
   | {
       type: "any";
     }
+  /**
+   * Empty string for no namespace
+   */
   | {
       prefix: string;
       type: "specific";
@@ -6713,6 +9801,9 @@ export type TSPseudoClass =
  * A pseudo class.
  */
 export type PseudoClass =
+  /**
+   * The [:lang()](https://drafts.csswg.org/selectors-4/#the-lang-pseudo) pseudo class.
+   */
   | {
       kind: "lang";
       /**
@@ -6720,6 +9811,9 @@ export type PseudoClass =
        */
       languages: String[];
     }
+  /**
+   * The [:dir()](https://drafts.csswg.org/selectors-4/#the-dir-pseudo) pseudo class.
+   */
   | {
       /**
        * A direction.
@@ -6727,162 +9821,315 @@ export type PseudoClass =
       direction: Direction;
       kind: "dir";
     }
+  /**
+   * The [:hover](https://drafts.csswg.org/selectors-4/#the-hover-pseudo) pseudo class.
+   */
   | {
       kind: "hover";
     }
+  /**
+   * The [:active](https://drafts.csswg.org/selectors-4/#the-active-pseudo) pseudo class.
+   */
   | {
       kind: "active";
     }
+  /**
+   * The [:focus](https://drafts.csswg.org/selectors-4/#the-focus-pseudo) pseudo class.
+   */
   | {
       kind: "focus";
     }
+  /**
+   * The [:focus-visible](https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo) pseudo class.
+   */
   | {
       kind: "focus-visible";
     }
+  /**
+   * The [:focus-within](https://drafts.csswg.org/selectors-4/#the-focus-within-pseudo) pseudo class.
+   */
   | {
       kind: "focus-within";
     }
+  /**
+   * The [:current](https://drafts.csswg.org/selectors-4/#the-current-pseudo) pseudo class.
+   */
   | {
       kind: "current";
     }
+  /**
+   * The [:past](https://drafts.csswg.org/selectors-4/#the-past-pseudo) pseudo class.
+   */
   | {
       kind: "past";
     }
+  /**
+   * The [:future](https://drafts.csswg.org/selectors-4/#the-future-pseudo) pseudo class.
+   */
   | {
       kind: "future";
     }
+  /**
+   * The [:playing](https://drafts.csswg.org/selectors-4/#selectordef-playing) pseudo class.
+   */
   | {
       kind: "playing";
     }
+  /**
+   * The [:paused](https://drafts.csswg.org/selectors-4/#selectordef-paused) pseudo class.
+   */
   | {
       kind: "paused";
     }
+  /**
+   * The [:seeking](https://drafts.csswg.org/selectors-4/#selectordef-seeking) pseudo class.
+   */
   | {
       kind: "seeking";
     }
+  /**
+   * The [:buffering](https://drafts.csswg.org/selectors-4/#selectordef-buffering) pseudo class.
+   */
   | {
       kind: "buffering";
     }
+  /**
+   * The [:stalled](https://drafts.csswg.org/selectors-4/#selectordef-stalled) pseudo class.
+   */
   | {
       kind: "stalled";
     }
+  /**
+   * The [:muted](https://drafts.csswg.org/selectors-4/#selectordef-muted) pseudo class.
+   */
   | {
       kind: "muted";
     }
+  /**
+   * The [:volume-locked](https://drafts.csswg.org/selectors-4/#selectordef-volume-locked) pseudo class.
+   */
   | {
       kind: "volume-locked";
     }
+  /**
+   * The [:fullscreen](https://fullscreen.spec.whatwg.org/#:fullscreen-pseudo-class) pseudo class.
+   */
   | {
       kind: "fullscreen";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:open](https://drafts.csswg.org/selectors/#selectordef-open) pseudo class.
+   */
   | {
       kind: "open";
     }
+  /**
+   * The [:closed](https://drafts.csswg.org/selectors/#selectordef-closed) pseudo class.
+   */
   | {
       kind: "closed";
     }
+  /**
+   * The [:modal](https://drafts.csswg.org/selectors/#modal-state) pseudo class.
+   */
   | {
       kind: "modal";
     }
+  /**
+   * The [:picture-in-picture](https://drafts.csswg.org/selectors/#pip-state) pseudo class.
+   */
   | {
       kind: "picture-in-picture";
     }
+  /**
+   * The [:popover-open](https://html.spec.whatwg.org/multipage/semantics-other.html#selector-popover-open) pseudo class.
+   */
   | {
       kind: "popover-open";
     }
+  /**
+   * The [:defined](https://drafts.csswg.org/selectors-4/#the-defined-pseudo) pseudo class.
+   */
   | {
       kind: "defined";
     }
+  /**
+   * The [:any-link](https://drafts.csswg.org/selectors-4/#the-any-link-pseudo) pseudo class.
+   */
   | {
       kind: "any-link";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:link](https://drafts.csswg.org/selectors-4/#link-pseudo) pseudo class.
+   */
   | {
       kind: "link";
     }
+  /**
+   * The [:local-link](https://drafts.csswg.org/selectors-4/#the-local-link-pseudo) pseudo class.
+   */
   | {
       kind: "local-link";
     }
+  /**
+   * The [:target](https://drafts.csswg.org/selectors-4/#the-target-pseudo) pseudo class.
+   */
   | {
       kind: "target";
     }
+  /**
+   * The [:target-current](https://drafts.csswg.org/css-overflow-5/#selectordef-target-current) pseudo class.
+   */
   | {
       kind: "target-current";
     }
+  /**
+   * The [:target-before](https://drafts.csswg.org/css-overflow-5/#selectordef-target-before) pseudo class.
+   */
   | {
       kind: "target-before";
     }
+  /**
+   * The [:target-after](https://drafts.csswg.org/css-overflow-5/#selectordef-target-after) pseudo class.
+   */
   | {
       kind: "target-after";
     }
+  /**
+   * The [:target-within](https://drafts.csswg.org/selectors-4/#the-target-within-pseudo) pseudo class.
+   */
   | {
       kind: "target-within";
     }
+  /**
+   * The [:visited](https://drafts.csswg.org/selectors-4/#visited-pseudo) pseudo class.
+   */
   | {
       kind: "visited";
     }
+  /**
+   * The [:enabled](https://drafts.csswg.org/selectors-4/#enabled-pseudo) pseudo class.
+   */
   | {
       kind: "enabled";
     }
+  /**
+   * The [:disabled](https://drafts.csswg.org/selectors-4/#disabled-pseudo) pseudo class.
+   */
   | {
       kind: "disabled";
     }
+  /**
+   * The [:read-only](https://drafts.csswg.org/selectors-4/#read-only-pseudo) pseudo class.
+   */
   | {
       kind: "read-only";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:read-write](https://drafts.csswg.org/selectors-4/#read-write-pseudo) pseudo class.
+   */
   | {
       kind: "read-write";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:placeholder-shown](https://drafts.csswg.org/selectors-4/#placeholder) pseudo class.
+   */
   | {
       kind: "placeholder-shown";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:default](https://drafts.csswg.org/selectors-4/#the-default-pseudo) pseudo class.
+   */
   | {
       kind: "default";
     }
+  /**
+   * The [:checked](https://drafts.csswg.org/selectors-4/#checked) pseudo class.
+   */
   | {
       kind: "checked";
     }
+  /**
+   * The [:indeterminate](https://drafts.csswg.org/selectors-4/#indeterminate) pseudo class.
+   */
   | {
       kind: "indeterminate";
     }
+  /**
+   * The [:blank](https://drafts.csswg.org/selectors-4/#blank) pseudo class.
+   */
   | {
       kind: "blank";
     }
+  /**
+   * The [:valid](https://drafts.csswg.org/selectors-4/#valid-pseudo) pseudo class.
+   */
   | {
       kind: "valid";
     }
+  /**
+   * The [:invalid](https://drafts.csswg.org/selectors-4/#invalid-pseudo) pseudo class.
+   */
   | {
       kind: "invalid";
     }
+  /**
+   * The [:in-range](https://drafts.csswg.org/selectors-4/#in-range-pseudo) pseudo class.
+   */
   | {
       kind: "in-range";
     }
+  /**
+   * The [:out-of-range](https://drafts.csswg.org/selectors-4/#out-of-range-pseudo) pseudo class.
+   */
   | {
       kind: "out-of-range";
     }
+  /**
+   * The [:required](https://drafts.csswg.org/selectors-4/#required-pseudo) pseudo class.
+   */
   | {
       kind: "required";
     }
+  /**
+   * The [:optional](https://drafts.csswg.org/selectors-4/#optional-pseudo) pseudo class.
+   */
   | {
       kind: "optional";
     }
+  /**
+   * The [:user-valid](https://drafts.csswg.org/selectors-4/#user-valid-pseudo) pseudo class.
+   */
   | {
       kind: "user-valid";
     }
+  /**
+   * The [:used-invalid](https://drafts.csswg.org/selectors-4/#user-invalid-pseudo) pseudo class.
+   */
   | {
       kind: "user-invalid";
     }
+  /**
+   * The [:autofill](https://html.spec.whatwg.org/multipage/semantics-other.html#selector-autofill) pseudo class.
+   */
   | {
       kind: "autofill";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [:active-view-transition](https://drafts.csswg.org/css-view-transitions-2/#the-active-view-transition-pseudo) pseudo class.
+   */
   | {
       kind: "active-view-transition";
     }
+  /**
+   * The [:active-view-transition-type()](https://drafts.csswg.org/css-view-transitions-2/#the-active-view-transition-type-pseudo) pseudo class.
+   */
   | {
       kind: "active-view-transition-type";
       /**
@@ -6890,6 +10137,9 @@ export type PseudoClass =
        */
       type: String[];
     }
+  /**
+   * The [:state()](https://developer.mozilla.org/en-US/docs/Web/CSS/:state) pseudo class for custom element states.
+   */
   | {
       kind: "state";
       /**
@@ -6897,6 +10147,9 @@ export type PseudoClass =
        */
       state: String;
     }
+  /**
+   * The CSS modules :local() pseudo class.
+   */
   | {
       kind: "local";
       /**
@@ -6904,6 +10157,9 @@ export type PseudoClass =
        */
       selector: Selector;
     }
+  /**
+   * The CSS modules :global() pseudo class.
+   */
   | {
       kind: "global";
       /**
@@ -6911,10 +10167,16 @@ export type PseudoClass =
        */
       selector: Selector;
     }
+  /**
+   * A [webkit scrollbar](https://webkit.org/blog/363/styling-scrollbars/) pseudo class.
+   */
   | {
       kind: "webkit-scrollbar";
       value: WebKitScrollbarPseudoClass;
     }
+  /**
+   * An unknown pseudo class.
+   */
   | {
       kind: "custom";
       /**
@@ -6922,6 +10184,9 @@ export type PseudoClass =
        */
       name: String;
     }
+  /**
+   * An unknown functional pseudo class.
+   */
   | {
       /**
        * The arguments of the pseudo class function.
@@ -6936,21 +10201,62 @@ export type PseudoClass =
 /**
  * The [:dir()](https://drafts.csswg.org/selectors-4/#the-dir-pseudo) pseudo class.
  */
-export type Direction = "ltr" | "rtl";
+export type Direction =
+  /**
+   * Left to right
+   */
+  | "ltr"
+  /**
+   * Right to left
+   */
+  | "rtl";
 /**
  * A [webkit scrollbar](https://webkit.org/blog/363/styling-scrollbars/) pseudo class.
  */
 export type WebKitScrollbarPseudoClass =
+  /**
+   * :horizontal
+   */
   | "horizontal"
+  /**
+   * :vertical
+   */
   | "vertical"
+  /**
+   * :decrement
+   */
   | "decrement"
+  /**
+   * :increment
+   */
   | "increment"
+  /**
+   * :start
+   */
   | "start"
+  /**
+   * :end
+   */
   | "end"
+  /**
+   * :double-button
+   */
   | "double-button"
+  /**
+   * :single-button
+   */
   | "single-button"
+  /**
+   * :no-button
+   */
   | "no-button"
+  /**
+   * :corner-present
+   */
   | "corner-present"
+  /**
+   * :window-inactive
+   */
   | "window-inactive";
 export type BuiltinPseudoElement =
   | {
@@ -6965,35 +10271,65 @@ export type BuiltinPseudoElement =
  * A pseudo element.
  */
 export type PseudoElement =
+  /**
+   * The [::after](https://drafts.csswg.org/css-pseudo-4/#selectordef-after) pseudo element.
+   */
   | {
       kind: "after";
     }
+  /**
+   * The [::before](https://drafts.csswg.org/css-pseudo-4/#selectordef-before) pseudo element.
+   */
   | {
       kind: "before";
     }
+  /**
+   * The [::first-line](https://drafts.csswg.org/css-pseudo-4/#first-line-pseudo) pseudo element.
+   */
   | {
       kind: "first-line";
     }
+  /**
+   * The [::first-letter](https://drafts.csswg.org/css-pseudo-4/#first-letter-pseudo) pseudo element.
+   */
   | {
       kind: "first-letter";
     }
+  /**
+   * The [::details-content](https://drafts.csswg.org/css-pseudo-4/#details-content-pseudo)
+   */
   | {
       kind: "details-content";
     }
+  /**
+   * The [::target-text](https://drafts.csswg.org/css-pseudo-4/#selectordef-target-text)
+   */
   | {
       kind: "target-text";
     }
+  /**
+   * The [::search-text](https://drafts.csswg.org/css-pseudo-4/#selectordef-search-text) pseudo element.
+   */
   | {
       kind: "search-text";
     }
+  /**
+   * The [::selection](https://drafts.csswg.org/css-pseudo-4/#selectordef-selection) pseudo element.
+   */
   | {
       kind: "selection";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [::placeholder](https://drafts.csswg.org/css-pseudo-4/#placeholder-pseudo) pseudo element.
+   */
   | {
       kind: "placeholder";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [::highlight()](https://drafts.csswg.org/css-highlight-api/#custom-highlight-pseudo) functional pseudo element.
+   */
   | {
       kind: "highlight-function";
       /**
@@ -7001,27 +10337,48 @@ export type PseudoElement =
        */
       name: String;
     }
+  /**
+   * The [::marker](https://drafts.csswg.org/css-pseudo-4/#marker-pseudo) pseudo element.
+   */
   | {
       kind: "marker";
     }
+  /**
+   * The [::backdrop](https://fullscreen.spec.whatwg.org/#::backdrop-pseudo-element) pseudo element.
+   */
   | {
       kind: "backdrop";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * The [::file-selector-button](https://drafts.csswg.org/css-pseudo-4/#file-selector-button-pseudo) pseudo element.
+   */
   | {
       kind: "file-selector-button";
       vendorPrefix: VendorPrefix;
     }
+  /**
+   * A [webkit scrollbar](https://webkit.org/blog/363/styling-scrollbars/) pseudo element.
+   */
   | {
       kind: "webkit-scrollbar";
       value: WebKitScrollbarPseudoElement;
     }
+  /**
+   * The [::cue](https://w3c.github.io/webvtt/#the-cue-pseudo-element) pseudo element.
+   */
   | {
       kind: "cue";
     }
+  /**
+   * The [::cue-region](https://w3c.github.io/webvtt/#the-cue-region-pseudo-element) pseudo element.
+   */
   | {
       kind: "cue-region";
     }
+  /**
+   * The [::cue()](https://w3c.github.io/webvtt/#cue-selector) functional pseudo element.
+   */
   | {
       kind: "cue-function";
       /**
@@ -7029,6 +10386,9 @@ export type PseudoElement =
        */
       selector: Selector;
     }
+  /**
+   * The [::cue-region()](https://w3c.github.io/webvtt/#cue-region-selector) functional pseudo element.
+   */
   | {
       kind: "cue-region-function";
       /**
@@ -7036,9 +10396,15 @@ export type PseudoElement =
        */
       selector: Selector;
     }
+  /**
+   * The [::view-transition](https://w3c.github.io/csswg-drafts/css-view-transitions-1/#view-transition) pseudo element.
+   */
   | {
       kind: "view-transition";
     }
+  /**
+   * The [::view-transition-group()](https://w3c.github.io/csswg-drafts/css-view-transitions-1/#view-transition-group-pt-name-selector) functional pseudo element.
+   */
   | {
       kind: "view-transition-group";
       /**
@@ -7046,6 +10412,9 @@ export type PseudoElement =
        */
       part: ViewTransitionPartSelector;
     }
+  /**
+   * The [::view-transition-image-pair()](https://w3c.github.io/csswg-drafts/css-view-transitions-1/#view-transition-image-pair-pt-name-selector) functional pseudo element.
+   */
   | {
       kind: "view-transition-image-pair";
       /**
@@ -7053,6 +10422,9 @@ export type PseudoElement =
        */
       part: ViewTransitionPartSelector;
     }
+  /**
+   * The [::view-transition-old()](https://w3c.github.io/csswg-drafts/css-view-transitions-1/#view-transition-old-pt-name-selector) functional pseudo element.
+   */
   | {
       kind: "view-transition-old";
       /**
@@ -7060,6 +10432,9 @@ export type PseudoElement =
        */
       part: ViewTransitionPartSelector;
     }
+  /**
+   * The [::view-transition-new()](https://w3c.github.io/csswg-drafts/css-view-transitions-1/#view-transition-new-pt-name-selector) functional pseudo element.
+   */
   | {
       kind: "view-transition-new";
       /**
@@ -7067,6 +10442,9 @@ export type PseudoElement =
        */
       part: ViewTransitionPartSelector;
     }
+  /**
+   * The [::picker()](https://drafts.csswg.org/css-forms-1/#the-picker-pseudo-element) functional pseudo element.
+   */
   | {
       /**
        * A form control identifier.
@@ -7074,18 +10452,33 @@ export type PseudoElement =
       identifier: String;
       kind: "picker-function";
     }
+  /**
+   * The [::picker-icon](https://drafts.csswg.org/css-forms-1/#picker-opener-icon-the-picker-icon-pseudo-element) pseudo element.
+   */
   | {
       kind: "picker-icon";
     }
+  /**
+   * The [::checkmark](https://drafts.csswg.org/css-forms-1/#styling-checkmarks-the-checkmark-pseudo-element) pseudo element.
+   */
   | {
       kind: "checkmark";
     }
+  /**
+   * The [::grammar-error](https://drafts.csswg.org/css-pseudo/#selectordef-grammar-error) pseudo element.
+   */
   | {
       kind: "grammar-error";
     }
+  /**
+   * The [::spelling-error](https://drafts.csswg.org/css-pseudo/#selectordef-spelling-error) pseudo element.
+   */
   | {
       kind: "spelling-error";
     }
+  /**
+   * An unknown pseudo element.
+   */
   | {
       kind: "custom";
       /**
@@ -7093,6 +10486,9 @@ export type PseudoElement =
        */
       name: String;
     }
+  /**
+   * An unknown functional pseudo element.
+   */
   | {
       /**
        * The arguments of the pseudo element function.
@@ -7108,12 +10504,33 @@ export type PseudoElement =
  * A [webkit scrollbar](https://webkit.org/blog/363/styling-scrollbars/) pseudo element.
  */
 export type WebKitScrollbarPseudoElement =
+  /**
+   * ::-webkit-scrollbar
+   */
   | "scrollbar"
+  /**
+   * ::-webkit-scrollbar-button
+   */
   | "button"
+  /**
+   * ::-webkit-scrollbar-track
+   */
   | "track"
+  /**
+   * ::-webkit-scrollbar-track-piece
+   */
   | "track-piece"
+  /**
+   * ::-webkit-scrollbar-thumb
+   */
   | "thumb"
+  /**
+   * ::-webkit-scrollbar-corner
+   */
   | "corner"
+  /**
+   * ::-webkit-resizer
+   */
   | "resizer";
 export type ViewTransitionPartName = string;
 export type Selector = SelectorComponent[];
@@ -7122,16 +10539,28 @@ export type SelectorList = Selector[];
  * A [keyframe selector](https://drafts.csswg.org/css-animations/#typedef-keyframe-selector) within an `@keyframes` rule.
  */
 export type KeyframeSelector =
+  /**
+   * An explicit percentage.
+   */
   | {
       type: "percentage";
       value: number;
     }
+  /**
+   * The `from` keyword. Equivalent to 0%.
+   */
   | {
       type: "from";
     }
+  /**
+   * The `to` keyword. Equivalent to 100%.
+   */
   | {
       type: "to";
     }
+  /**
+   * A [named timeline range selector](https://drafts.csswg.org/scroll-animations-1/#named-range-keyframes)
+   */
   | {
       type: "timeline-range-percentage";
       value: TimelineRangePercentage;
@@ -7140,10 +10569,16 @@ export type KeyframeSelector =
  * KeyframesName
  */
 export type KeyframesName =
+  /**
+   * `<custom-ident>` of a `@keyframes` name.
+   */
   | {
       type: "ident";
       value: String;
     }
+  /**
+   * `<string>` of a `@keyframes` name.
+   */
   | {
       type: "custom";
       value: String;
@@ -7154,30 +10589,51 @@ export type KeyframesName =
  * See [FontFaceRule](FontFaceRule).
  */
 export type FontFaceProperty =
+  /**
+   * The `src` property.
+   */
   | {
       type: "source";
       value: Source[];
     }
+  /**
+   * The `font-family` property.
+   */
   | {
       type: "font-family";
       value: FontFamily;
     }
+  /**
+   * The `font-style` property.
+   */
   | {
       type: "font-style";
       value: FontStyle2;
     }
+  /**
+   * The `font-weight` property.
+   */
   | {
       type: "font-weight";
       value: Size2DFor_FontWeight;
     }
+  /**
+   * The `font-stretch` property.
+   */
   | {
       type: "font-stretch";
       value: Size2DFor_FontStretch;
     }
+  /**
+   * The `unicode-range` property.
+   */
   | {
       type: "unicode-range";
       value: UnicodeRange[];
     }
+  /**
+   * An unknown or unsupported property.
+   */
   | {
       type: "custom";
       value: CustomProperty;
@@ -7186,10 +10642,16 @@ export type FontFaceProperty =
  * A value for the [src](https://drafts.csswg.org/css-fonts/#src-desc) property in an `@font-face` rule.
  */
 export type Source =
+  /**
+   * A `url()` with optional format metadata.
+   */
   | {
       type: "url";
       value: UrlSource;
     }
+  /**
+   * The `local()` function.
+   */
   | {
       type: "local";
       value: FontFamily;
@@ -7198,27 +10660,51 @@ export type Source =
  * A font format keyword in the `format()` function of the the [src](https://drafts.csswg.org/css-fonts/#src-desc) property of an `@font-face` rule.
  */
 export type FontFormat =
+  /**
+   * [src](https://drafts.csswg.org/css-fonts/#font-format-definitions) A WOFF 1.0 font.
+   */
   | {
       type: "woff";
     }
+  /**
+   * A WOFF 2.0 font.
+   */
   | {
       type: "woff2";
     }
+  /**
+   * A TrueType font.
+   */
   | {
       type: "truetype";
     }
+  /**
+   * An OpenType font.
+   */
   | {
       type: "opentype";
     }
+  /**
+   * An Embedded OpenType (.eot) font.
+   */
   | {
       type: "embedded-opentype";
     }
+  /**
+   * OpenType Collection.
+   */
   | {
       type: "collection";
     }
+  /**
+   * An SVG font.
+   */
   | {
       type: "svg";
     }
+  /**
+   * An unknown format.
+   */
   | {
       type: "string";
       value: String;
@@ -7227,27 +10713,69 @@ export type FontFormat =
  * A font format keyword in the `format()` function of the the [src](https://drafts.csswg.org/css-fonts/#src-desc) property of an `@font-face` rule.
  */
 export type FontTechnology =
+  /**
+   * A font features tech descriptor in the `tech()`function of the [src](https://drafts.csswg.org/css-fonts/#font-features-tech-values) property of an `@font-face` rule. Supports OpenType Features. https://docs.microsoft.com/en-us/typography/opentype/spec/featurelist
+   */
   | "features-opentype"
+  /**
+   * Supports Apple Advanced Typography Font Features. https://developer.apple.com/fonts/TrueType-Reference-Manual/RM09/AppendixF.html
+   */
   | "features-aat"
+  /**
+   * Supports Graphite Table Format. https://scripts.sil.org/cms/scripts/render_download.php?site_id=nrsi&format=file&media_id=GraphiteBinaryFormat_3_0&filename=GraphiteBinaryFormat_3_0.pdf
+   */
   | "features-graphite"
+  /**
+   * A color font tech descriptor in the `tech()`function of the [src](https://drafts.csswg.org/css-fonts/#src-desc) property of an `@font-face` rule. Supports the `COLR` v0 table.
+   */
   | "color-colrv0"
+  /**
+   * Supports the `COLR` v1 table.
+   */
   | "color-colrv1"
+  /**
+   * Supports the `SVG` table.
+   */
   | "color-svg"
+  /**
+   * Supports the `sbix` table.
+   */
   | "color-sbix"
+  /**
+   * Supports the `CBDT` table.
+   */
   | "color-cbdt"
+  /**
+   * Supports Variations The variations tech refers to the support of font variations
+   */
   | "variations"
+  /**
+   * Supports Palettes The palettes tech refers to support for font palettes
+   */
   | "palettes"
+  /**
+   * Supports Incremental The incremental tech refers to client support for incremental font loading, using either the range-request or the patch-subset method
+   */
   | "incremental";
 /**
  * A value for the [font-style](https://w3c.github.io/csswg-drafts/css-fonts/#descdef-font-face-font-style) descriptor in an `@font-face` rule.
  */
 export type FontStyle2 =
+  /**
+   * Normal font style.
+   */
   | {
       type: "normal";
     }
+  /**
+   * Italic font style.
+   */
   | {
       type: "italic";
     }
+  /**
+   * Oblique font style, with a custom angle.
+   */
   | {
       type: "oblique";
       value: Size2DFor_Angle;
@@ -7256,27 +10784,18 @@ export type FontStyle2 =
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_Angle = [Angle, Angle];
 /**
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_FontWeight = [FontWeight, FontWeight];
 /**
  * A generic value that represents a value with two components, e.g. a border radius.
  *
  * When serialized, only a single component will be written if both are equal.
- *
- * @minItems 2
- * @maxItems 2
  */
 export type Size2DFor_FontStretch = [FontStretch, FontStretch];
 /**
@@ -7285,18 +10804,30 @@ export type Size2DFor_FontStretch = [FontStretch, FontStretch];
  * See [FontPaletteValuesRule](FontPaletteValuesRule).
  */
 export type FontPaletteValuesProperty =
+  /**
+   * The `font-family` property.
+   */
   | {
       type: "font-family";
       value: FontFamily;
     }
+  /**
+   * The `base-palette` property.
+   */
   | {
       type: "base-palette";
       value: BasePalette;
     }
+  /**
+   * The `override-colors` property.
+   */
   | {
       type: "override-colors";
       value: OverrideColors[];
     }
+  /**
+   * An unknown or unsupported property.
+   */
   | {
       type: "custom";
       value: CustomProperty;
@@ -7305,12 +10836,21 @@ export type FontPaletteValuesProperty =
  * A value for the [base-palette](https://drafts.csswg.org/css-fonts-4/#base-palette-desc) property in an `@font-palette-values` rule.
  */
 export type BasePalette =
+  /**
+   * A light color palette as defined within the font.
+   */
   | {
       type: "light";
     }
+  /**
+   * A dark color palette as defined within the font.
+   */
   | {
       type: "dark";
     }
+  /**
+   * A palette index within the font.
+   */
   | {
       type: "integer";
       value: number;
@@ -7319,107 +10859,247 @@ export type BasePalette =
  * The name of the `@font-feature-values` sub-rule. font-feature-value-type = <@stylistic> | <@historical-forms> | <@styleset> | <@character-variant> | <@swash> | <@ornaments> | <@annotation>
  */
 export type FontFeatureSubruleType =
+  /**
+   * @stylistic = @stylistic { <declaration-list> }
+   */
   | "stylistic"
+  /**
+   * @historical-forms = @historical-forms { <declaration-list> }
+   */
   | "historical-forms"
+  /**
+   * @styleset = @styleset { <declaration-list> }
+   */
   | "styleset"
+  /**
+   * @character-variant = @character-variant { <declaration-list> }
+   */
   | "character-variant"
+  /**
+   * @swash = @swash { <declaration-list> }
+   */
   | "swash"
+  /**
+   * @ornaments = @ornaments { <declaration-list> }
+   */
   | "ornaments"
+  /**
+   * @annotation = @annotation { <declaration-list> }
+   */
   | "annotation";
 /**
  * A [page margin box](https://www.w3.org/TR/css-page-3/#margin-boxes).
  */
 export type PageMarginBox =
+  /**
+   * A fixed-size box defined by the intersection of the top and left margins of the page box.
+   */
   | "top-left-corner"
+  /**
+   * A variable-width box filling the top page margin between the top-left-corner and top-center page-margin boxes.
+   */
   | "top-left"
+  /**
+   * A variable-width box centered horizontally between the page’s left and right border edges and filling the page top margin between the top-left and top-right page-margin boxes.
+   */
   | "top-center"
+  /**
+   * A variable-width box filling the top page margin between the top-center and top-right-corner page-margin boxes.
+   */
   | "top-right"
+  /**
+   * A fixed-size box defined by the intersection of the top and right margins of the page box.
+   */
   | "top-right-corner"
+  /**
+   * A variable-height box filling the left page margin between the top-left-corner and left-middle page-margin boxes.
+   */
   | "left-top"
+  /**
+   * A variable-height box centered vertically between the page’s top and bottom border edges and filling the left page margin between the left-top and left-bottom page-margin boxes.
+   */
   | "left-middle"
+  /**
+   * A variable-height box filling the left page margin between the left-middle and bottom-left-corner page-margin boxes.
+   */
   | "left-bottom"
+  /**
+   * A variable-height box filling the right page margin between the top-right-corner and right-middle page-margin boxes.
+   */
   | "right-top"
+  /**
+   * A variable-height box centered vertically between the page’s top and bottom border edges and filling the right page margin between the right-top and right-bottom page-margin boxes.
+   */
   | "right-middle"
+  /**
+   * A variable-height box filling the right page margin between the right-middle and bottom-right-corner page-margin boxes.
+   */
   | "right-bottom"
+  /**
+   * A fixed-size box defined by the intersection of the bottom and left margins of the page box.
+   */
   | "bottom-left-corner"
+  /**
+   * A variable-width box filling the bottom page margin between the bottom-left-corner and bottom-center page-margin boxes.
+   */
   | "bottom-left"
+  /**
+   * A variable-width box centered horizontally between the page’s left and right border edges and filling the bottom page margin between the bottom-left and bottom-right page-margin boxes.
+   */
   | "bottom-center"
+  /**
+   * A variable-width box filling the bottom page margin between the bottom-center and bottom-right-corner page-margin boxes.
+   */
   | "bottom-right"
+  /**
+   * A fixed-size box defined by the intersection of the bottom and right margins of the page box.
+   */
   | "bottom-right-corner";
 /**
  * A page pseudo class within an `@page` selector.
  *
  * See [PageSelector](PageSelector).
  */
-export type PagePseudoClass = "left" | "right" | "first" | "last" | "blank";
+export type PagePseudoClass =
+  /**
+   * The `:left` pseudo class.
+   */
+  | "left"
+  /**
+   * The `:right` pseudo class.
+   */
+  | "right"
+  /**
+   * The `:first` pseudo class.
+   */
+  | "first"
+  /**
+   * The `:last` pseudo class.
+   */
+  | "last"
+  /**
+   * The `:blank` pseudo class.
+   */
+  | "blank";
 /**
  * A parsed value for a [SyntaxComponent](SyntaxComponent).
  */
 export type ParsedComponent =
+  /**
+   * A `<length>` value.
+   */
   | {
       type: "length";
       value: Length;
     }
+  /**
+   * A `<number>` value.
+   */
   | {
       type: "number";
       value: number;
     }
+  /**
+   * A `<percentage>` value.
+   */
   | {
       type: "percentage";
       value: number;
     }
+  /**
+   * A `<length-percentage>` value.
+   */
   | {
       type: "length-percentage";
       value: DimensionPercentageFor_LengthValue;
     }
+  /**
+   * A `<string>` value.
+   */
   | {
       type: "string";
       value: String;
     }
+  /**
+   * A `<color>` value.
+   */
   | {
       type: "color";
       value: CssColor;
     }
+  /**
+   * An `<image>` value.
+   */
   | {
       type: "image";
       value: Image;
     }
+  /**
+   * A `<url>` value.
+   */
   | {
       type: "url";
       value: Url;
     }
+  /**
+   * An `<integer>` value.
+   */
   | {
       type: "integer";
       value: number;
     }
+  /**
+   * An `<angle>` value.
+   */
   | {
       type: "angle";
       value: Angle;
     }
+  /**
+   * A `<time>` value.
+   */
   | {
       type: "time";
       value: Time;
     }
+  /**
+   * A `<resolution>` value.
+   */
   | {
       type: "resolution";
       value: Resolution;
     }
+  /**
+   * A `<transform-function>` value.
+   */
   | {
       type: "transform-function";
       value: Transform;
     }
+  /**
+   * A `<transform-list>` value.
+   */
   | {
       type: "transform-list";
       value: Transform[];
     }
+  /**
+   * A `<custom-ident>` value.
+   */
   | {
       type: "custom-ident";
       value: String;
     }
+  /**
+   * A literal value.
+   */
   | {
       type: "literal";
       value: String;
     }
+  /**
+   * A repeated component value.
+   */
   | {
       type: "repeated";
       value: {
@@ -7433,6 +11113,9 @@ export type ParsedComponent =
         multiplier: Multiplier;
       };
     }
+  /**
+   * A raw token stream.
+   */
   | {
       type: "token-list";
       value: TokenOrValue[];
@@ -7441,12 +11124,21 @@ export type ParsedComponent =
  * A [multiplier](https://drafts.css-houdini.org/css-properties-values-api/#multipliers) for a [SyntaxComponent](SyntaxComponent). Indicates whether and how the component may be repeated.
  */
 export type Multiplier =
+  /**
+   * The component may not be repeated.
+   */
   | {
       type: "none";
     }
+  /**
+   * The component may repeat one or more times, separated by spaces.
+   */
   | {
       type: "space";
     }
+  /**
+   * The component may repeat one or more times, separated by commas.
+   */
   | {
       type: "comma";
     };
@@ -7454,10 +11146,16 @@ export type Multiplier =
  * A CSS [syntax string](https://drafts.css-houdini.org/css-properties-values-api/#syntax-strings) used to define the grammar for a registered custom property.
  */
 export type SyntaxString =
+  /**
+   * A list of syntax components.
+   */
   | {
       type: "components";
       value: SyntaxComponent[];
     }
+  /**
+   * The universal syntax definition.
+   */
   | {
       type: "universal";
     };
@@ -7465,51 +11163,99 @@ export type SyntaxString =
  * A [syntax component component name](https://drafts.css-houdini.org/css-properties-values-api/#supported-names).
  */
 export type SyntaxComponentKind =
+  /**
+   * A `<length>` component.
+   */
   | {
       type: "length";
     }
+  /**
+   * A `<number>` component.
+   */
   | {
       type: "number";
     }
+  /**
+   * A `<percentage>` component.
+   */
   | {
       type: "percentage";
     }
+  /**
+   * A `<length-percentage>` component.
+   */
   | {
       type: "length-percentage";
     }
+  /**
+   * A `<string>` component.
+   */
   | {
       type: "string";
     }
+  /**
+   * A `<color>` component.
+   */
   | {
       type: "color";
     }
+  /**
+   * An `<image>` component.
+   */
   | {
       type: "image";
     }
+  /**
+   * A `<url>` component.
+   */
   | {
       type: "url";
     }
+  /**
+   * An `<integer>` component.
+   */
   | {
       type: "integer";
     }
+  /**
+   * An `<angle>` component.
+   */
   | {
       type: "angle";
     }
+  /**
+   * A `<time>` component.
+   */
   | {
       type: "time";
     }
+  /**
+   * A `<resolution>` component.
+   */
   | {
       type: "resolution";
     }
+  /**
+   * A `<transform-function>` component.
+   */
   | {
       type: "transform-function";
     }
+  /**
+   * A `<transform-list>` component.
+   */
   | {
       type: "transform-list";
     }
+  /**
+   * A `<custom-ident>` component.
+   */
   | {
       type: "custom-ident";
     }
+  /**
+   * A literal component.
+   */
   | {
       type: "literal";
       value: string;
@@ -7517,14 +11263,23 @@ export type SyntaxComponentKind =
 /**
  * Represents a container condition.
  */
-export type ContainerCondition<D = Declaration> = | {
+export type ContainerCondition<D = Declaration> = /**
+ * A size container feature, implicitly parenthesized.
+ */
+| {
     type: "feature";
     value: QueryFeatureFor_ContainerSizeFeatureId;
   }
+/**
+ * A negation of a condition.
+ */
 | {
     type: "not";
     value: ContainerCondition<D>;
   }
+/**
+ * A set of joint operations.
+ */
 | {
     /**
      * The conditions for the operator.
@@ -7536,14 +11291,23 @@ export type ContainerCondition<D = Declaration> = | {
     operator: Operator;
     type: "operation";
   }
+/**
+ * A style query.
+ */
 | {
     type: "style";
     value: StyleQuery<D>;
   }
+/**
+ * A scroll state query.
+ */
 | {
     type: "scroll-state";
     value: ScrollStateQuery;
   }
+/**
+ * Unknown tokens.
+ */
 | {
     type: "unknown";
     value: TokenOrValue[];
@@ -7552,6 +11316,9 @@ export type ContainerCondition<D = Declaration> = | {
  * A generic media feature or container feature.
  */
 export type QueryFeatureFor_ContainerSizeFeatureId =
+  /**
+   * A plain media feature, e.g. `(min-width: 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7563,6 +11330,9 @@ export type QueryFeatureFor_ContainerSizeFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * A boolean feature, e.g. `(hover)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7570,6 +11340,9 @@ export type QueryFeatureFor_ContainerSizeFeatureId =
       name: MediaFeatureNameFor_ContainerSizeFeatureId;
       type: "boolean";
     }
+  /**
+   * A range, e.g. `(width > 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7585,6 +11358,9 @@ export type QueryFeatureFor_ContainerSizeFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * An interval, e.g. `(120px < width < 240px)`.
+   */
   | {
       /**
        * The end value.
@@ -7611,26 +11387,62 @@ export type QueryFeatureFor_ContainerSizeFeatureId =
 /**
  * A media feature name.
  */
-export type MediaFeatureNameFor_ContainerSizeFeatureId = ContainerSizeFeatureId | String | String;
+export type MediaFeatureNameFor_ContainerSizeFeatureId = ContainerSizeFeatureId | (String & {});
 /**
  * A container query size feature identifier.
  */
-export type ContainerSizeFeatureId = "width" | "height" | "inline-size" | "block-size" | "aspect-ratio" | "orientation";
+export type ContainerSizeFeatureId =
+  /**
+   * The [width](https://w3c.github.io/csswg-drafts/css-contain-3/#width) size container feature.
+   */
+  | "width"
+  /**
+   * The [height](https://w3c.github.io/csswg-drafts/css-contain-3/#height) size container feature.
+   */
+  | "height"
+  /**
+   * The [inline-size](https://w3c.github.io/csswg-drafts/css-contain-3/#inline-size) size container feature.
+   */
+  | "inline-size"
+  /**
+   * The [block-size](https://w3c.github.io/csswg-drafts/css-contain-3/#block-size) size container feature.
+   */
+  | "block-size"
+  /**
+   * The [aspect-ratio](https://w3c.github.io/csswg-drafts/css-contain-3/#aspect-ratio) size container feature.
+   */
+  | "aspect-ratio"
+  /**
+   * The [orientation](https://w3c.github.io/csswg-drafts/css-contain-3/#orientation) size container feature.
+   */
+  | "orientation";
 /**
  * Represents a style query within a container condition.
  */
-export type StyleQuery<D = Declaration> = | {
+export type StyleQuery<D = Declaration> = /**
+ * A property declaration.
+ */
+| {
     type: "declaration";
     value: D;
   }
+/**
+ * A property name, without a value. This matches if the property value is different from the initial value.
+ */
 | {
     type: "property";
     value: PropertyId;
   }
+/**
+ * A negation of a condition.
+ */
 | {
     type: "not";
     value: StyleQuery<D>;
   }
+/**
+ * A set of joint operations.
+ */
 | {
     /**
      * The conditions for the operator.
@@ -7646,14 +11458,23 @@ export type StyleQuery<D = Declaration> = | {
  * Represents a scroll state query within a container condition.
  */
 export type ScrollStateQuery =
+  /**
+   * A size container feature, implicitly parenthesized.
+   */
   | {
       type: "feature";
       value: QueryFeatureFor_ScrollStateFeatureId;
     }
+  /**
+   * A negation of a condition.
+   */
   | {
       type: "not";
       value: ScrollStateQuery;
     }
+  /**
+   * A set of joint operations.
+   */
   | {
       /**
        * The conditions for the operator.
@@ -7669,6 +11490,9 @@ export type ScrollStateQuery =
  * A generic media feature or container feature.
  */
 export type QueryFeatureFor_ScrollStateFeatureId =
+  /**
+   * A plain media feature, e.g. `(min-width: 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7680,6 +11504,9 @@ export type QueryFeatureFor_ScrollStateFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * A boolean feature, e.g. `(hover)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7687,6 +11514,9 @@ export type QueryFeatureFor_ScrollStateFeatureId =
       name: MediaFeatureNameFor_ScrollStateFeatureId;
       type: "boolean";
     }
+  /**
+   * A range, e.g. `(width > 240px)`.
+   */
   | {
       /**
        * The name of the feature.
@@ -7702,6 +11532,9 @@ export type QueryFeatureFor_ScrollStateFeatureId =
        */
       value: MediaFeatureValue;
     }
+  /**
+   * An interval, e.g. `(120px < width < 240px)`.
+   */
   | {
       /**
        * The end value.
@@ -7728,25 +11561,50 @@ export type QueryFeatureFor_ScrollStateFeatureId =
 /**
  * A media feature name.
  */
-export type MediaFeatureNameFor_ScrollStateFeatureId = ScrollStateFeatureId | String | String;
+export type MediaFeatureNameFor_ScrollStateFeatureId = ScrollStateFeatureId | (String & {});
 /**
  * A container query scroll state feature identifier.
  */
-export type ScrollStateFeatureId = "stuck" | "snapped" | "scrollable" | "scrolled";
+export type ScrollStateFeatureId =
+  /**
+   * The [stuck](https://drafts.csswg.org/css-conditional-5/#stuck) scroll state feature.
+   */
+  | "stuck"
+  /**
+   * The [snapped](https://drafts.csswg.org/css-conditional-5/#snapped) scroll state feature.
+   */
+  | "snapped"
+  /**
+   * The [scrollable](https://drafts.csswg.org/css-conditional-5/#scrollable) scroll state feature.
+   */
+  | "scrollable"
+  /**
+   * The [scrolled](https://drafts.csswg.org/css-conditional-5/#scrolled) scroll state feature.
+   */
+  | "scrolled";
 /**
  * A property within a `@view-transition` rule.
  *
  * See [ViewTransitionRule](ViewTransitionRule).
  */
 export type ViewTransitionProperty =
+  /**
+   * The `navigation` property.
+   */
   | {
       property: "navigation";
       value: Navigation;
     }
+  /**
+   * The `types` property.
+   */
   | {
       property: "types";
       value: NoneOrCustomIdentList;
     }
+  /**
+   * An unknown or unsupported property.
+   */
   | {
       property: "custom";
       value: CustomProperty;
@@ -7754,7 +11612,15 @@ export type ViewTransitionProperty =
 /**
  * A value for the [navigation](https://drafts.csswg.org/css-view-transitions-2/#view-transition-navigation-descriptor) property in a `@view-transition` rule.
  */
-export type Navigation = "none" | "auto";
+export type Navigation =
+  /**
+   * There will be no transition.
+   */
+  | "none"
+  /**
+   * The transition will be enabled if the navigation is same-origin.
+   */
+  | "auto";
 export type DefaultAtRule = null;
 
 /**
@@ -7872,6 +11738,8 @@ export interface EnvironmentVariable {
   fallback?: TokenOrValue[] | null;
   /**
    * Optional indices into the dimensions of the environment variable.
+   *
+   * @default []
    */
   indices?: number[];
   /**
@@ -7962,6 +11830,8 @@ export interface ImportRule<M = MediaQuery> {
   loc: Location2;
   /**
    * A media query.
+   *
+   * @default {"mediaQueries":[]}
    */
   media?: MediaList<M>;
   /**
@@ -7979,6 +11849,8 @@ export interface ImportRule<M = MediaQuery> {
 export interface StyleRule<D = Declaration, M = MediaQuery> {
   /**
    * The declarations within the style rule.
+   *
+   * @default {"declarations":[],"importantDeclarations":[]}
    */
   declarations?: DeclarationBlock<D>;
   /**
@@ -8002,10 +11874,14 @@ export interface StyleRule<D = Declaration, M = MediaQuery> {
 export interface DeclarationBlock<D = Declaration> {
   /**
    * A list of normal declarations in the block.
+   *
+   * @default []
    */
   declarations?: D[];
   /**
    * A list of `!important` declarations in the block.
+   *
+   * @default []
    */
   importantDeclarations?: D[];
 }
@@ -9189,9 +13065,6 @@ export interface Cursor {
 export interface CursorImage {
   /**
    * The location in the image where the mouse pointer appears.
-   *
-   * @minItems 2
-   * @maxItems 2
    */
   hotspot?: [number, number] | null;
   /**
@@ -9455,7 +13328,10 @@ export interface CustomProperty {
   value: TokenOrValue[];
 }
 export interface AttrOperation {
-  caseSensitivity?: ParsedCaseSensitivity & string;
+  /**
+   * @default "case-sensitive"
+   */
+  caseSensitivity?: ParsedCaseSensitivity;
   operator: AttrSelectorOperator;
   value: string;
 }
