@@ -31901,6 +31901,39 @@ mod tests {
       "@property --property-name{syntax:\"<color>\";inherits:false;initial-value:#ff0}",
     );
 
+    minify_test(
+      r#"
+      @property --my-color {
+        syntax: '<color>';
+        inherits: true;
+        initial-value: color-mix(in srgb, currentColor 15%, transparent);
+      }
+    "#,
+      r#"@property --my-color{syntax:"<color>";inherits:true;initial-value:color-mix(in srgb, currentColor 15%, transparent)}"#,
+    );
+
+    minify_test(
+      r#"
+      @property --colors {
+        syntax: '<color> | <color>#';
+        inherits: false;
+        initial-value: color-mix(in/**/srgb, red, color-mix(in srgb, blue, Canvas)), color-mix(in srgb, red, red);
+      }
+    "#,
+      r#"@property --colors{syntax:"<color>|<color>#";inherits:false;initial-value:color-mix(in srgb, red, color-mix(in srgb, blue, Canvas)),red}"#,
+    );
+
+    minify_test(
+      r#"
+      @property --bg {
+        syntax: '<color>';
+        inherits: false;
+        initial-value: light-dark(color-mix(in srgb, currentColor, white), color-mix(in srgb, currentColor, black));
+      }
+    "#,
+      r#"@property --bg{syntax:"<color>";inherits:false;initial-value:light-dark(color-mix(in srgb, currentColor, white), color-mix(in srgb, currentColor, black))}"#,
+    );
+
     test(
       r#"
       @property --property-name {

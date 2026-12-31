@@ -4,7 +4,7 @@ use super::ident::Ident;
 use super::number::{CSSInteger, CSSNumber};
 use crate::error::{ParserError, PrinterError};
 use crate::printer::Printer;
-use crate::properties::custom::TokenList;
+use crate::properties::custom::{self, TokenList};
 use crate::stylesheet::ParserOptions;
 use crate::traits::{Parse, ToCss};
 use crate::values;
@@ -216,7 +216,7 @@ impl<'i> SyntaxString {
           let state = input.state();
           let mut parsed = Vec::new();
           loop {
-            let value: Result<ParsedComponent<'i>, ParseError<'i, ParserError<'i>>> = input.try_parse(|input| {
+            let mut value: Result<_, ParseError<'i, ParserError<'i>>> = input.try_parse(|input| {
               Ok(match &component.kind {
                 SyntaxComponentKind::Length => ParsedComponent::Length(values::length::Length::parse(input)?),
                 SyntaxComponentKind::Number => ParsedComponent::Number(CSSNumber::parse(input)?),
@@ -255,6 +255,10 @@ impl<'i> SyntaxString {
                 }
               })
             });
+
+            if value.is_err() && component.kind == SyntaxComponentKind::Color {
+              value = component.parse_unresolved_color(input);
+            }
 
             if let Ok(value) = value {
               match component.multiplier {
@@ -329,6 +333,31 @@ impl SyntaxComponent {
     };
 
     Ok(SyntaxComponent { kind, multiplier })
+  }
+
+  fn parse_unresolved_color<'i, 't>(
+    &self,
+    input: &mut Parser<'i, 't>,
+  ) -> Result<ParsedComponent<'i>, ParseError<'i, ParserError<'i>>> {
+    // Capture one function and enforce the token nesting limit before validating its colors.
+    let state = input.state();
+    let mut tokens = vec![custom::Token::Function(input.expect_function()?.into()).into()];
+    input.parse_nested_block(|input| TokenList::parse_raw(input, &mut tokens, &ParserOptions::default(), 1))?;
+    tokens.push(custom::Token::CloseParenthesis.into());
+
+    input.reset(&state);
+    values::color::parse_unresolved_color(input)?;
+    if self.multiplier == Multiplier::None {
+      input.expect_exhausted()?;
+    }
+
+    for token in &mut tokens {
+      // Removing a comment can join adjacent tokens, e.g. in/**/srgb.
+      if let custom::TokenOrValue::Token(t @ custom::Token::Comment(_)) = token {
+        *t = custom::Token::WhiteSpace(" ".into());
+      }
+    }
+    Ok(ParsedComponent::TokenList(TokenList(tokens)))
   }
 }
 
@@ -589,6 +618,15 @@ mod tests {
         multiplier: Multiplier::Space,
       },
     );
+
+    error_test("<length>", "color-mix(in srgb, currentColor, red)");
+    error_test("<color>", "color-mix(in srgb, currentColor, red) blue");
+    error_test("<color>", "color-mix(in srgb, currentColor, 25px)");
+    error_test(
+      "<color>",
+      "color-mix(in srgb, currentColor, color-mix(in srgb, red -1%, blue 50%))",
+    );
+    error_test("<color>", "color-mix(in srgb, red 50%, currentColor 101%)");
 
     error_test("foo | <color>+ | <integer>", "2.5");
 
