@@ -10,6 +10,7 @@ use crate::stylesheet::ParserOptions;
 use crate::targets::{should_compile, Features, Targets};
 use crate::traits::{Parse, ParseWithOptions, ToCss};
 use crate::values::angle::Angle;
+use crate::values::calc::is_math_function;
 use crate::values::color::{
   parse_hsl_hwb_components, parse_rgb_components, ColorFallbackKind, ComponentParser, CssColor, LightDarkColor,
   HSL, RGB, RGBA,
@@ -490,7 +491,43 @@ impl<'i> TokenList<'i> {
   where
     W: std::fmt::Write,
   {
-    for token_or_value in self.0.iter() {
+    self.to_css_internal(dest, is_custom_property, false)
+  }
+
+  fn to_css_internal<W>(
+    &self,
+    dest: &mut Printer<W>,
+    is_custom_property: bool,
+    in_math_function: bool,
+  ) -> Result<(), PrinterError>
+  where
+    W: std::fmt::Write,
+  {
+    let minify_math = in_math_function && dest.minify;
+    let mut prev: Option<&TokenOrValue<'i>> = None;
+    let mut iter = self.0.iter().peekable();
+    while let Some(token_or_value) = iter.next() {
+      if minify_math {
+        match token_or_value {
+          TokenOrValue::Token(Token::Comment(_)) => continue,
+          TokenOrValue::Token(Token::WhiteSpace(_)) => {
+            while matches!(
+              iter.peek(),
+              Some(TokenOrValue::Token(Token::WhiteSpace(_) | Token::Comment(_)))
+            ) {
+              iter.next();
+            }
+            let next = iter.peek().copied();
+            if !can_omit_math_whitespace(prev, next) {
+              dest.write_char(' ')?;
+            }
+            continue;
+          }
+          _ => {
+            prev = Some(token_or_value);
+          }
+        }
+      }
       match token_or_value {
         TokenOrValue::Color(color) => {
           color.to_css(dest)?;
@@ -579,6 +616,46 @@ impl<'i> TokenList<'i> {
   pub(crate) fn starts_with_whitespace(&self) -> bool {
     matches!(self.0.get(0), Some(TokenOrValue::Token(Token::WhiteSpace(_))))
   }
+}
+
+fn can_omit_math_whitespace(prev: Option<&TokenOrValue>, next: Option<&TokenOrValue>) -> bool {
+  // Never remove whitespace after a backslash delimiter (which would escape the next token or ')').
+  if matches!(prev, Some(TokenOrValue::Token(Token::Delim('\\')))) {
+    return false;
+  }
+
+  // Always remove leading/trailing whitespace inside a math function.
+  let (Some(prev), Some(next)) = (prev, next) else {
+    return true;
+  };
+
+  // Never remove whitespace adjacent to '+' or '-' (CSS Values requires whitespace
+  // on both sides of binary '+' and '-').
+  if matches!(prev, TokenOrValue::Token(Token::Delim('+' | '-')))
+    || matches!(next, TokenOrValue::Token(Token::Delim('+' | '-')))
+  {
+    return false;
+  }
+
+  // Avoid token-gluing hazards around '*' and '/'.
+  match (prev, next) {
+    // '/' followed by '*' or '*=' would start a CSS comment '/*', and '/' followed by '/' would form '//'.
+    (
+      TokenOrValue::Token(Token::Delim('/')),
+      TokenOrValue::Token(Token::Delim('*' | '/') | Token::SubstringMatch),
+    ) => return false,
+    // '*' followed by '=' would form '*=' (SubstringMatch).
+    (TokenOrValue::Token(Token::Delim('*')), TokenOrValue::Token(Token::Delim('='))) => return false,
+    _ => {}
+  }
+
+  matches!(
+    prev,
+    TokenOrValue::Token(Token::ParenthesisBlock | Token::Comma | Token::Delim('*' | '/'))
+  ) || matches!(
+    next,
+    TokenOrValue::Token(Token::CloseParenthesis | Token::Comma | Token::Delim('*' | '/'))
+  )
 }
 
 /// A raw CSS token.
@@ -1433,7 +1510,9 @@ impl<'i> Function<'i> {
   {
     self.name.to_css(dest)?;
     dest.write_char('(')?;
-    self.arguments.to_css(dest, is_custom_property)?;
+    self
+      .arguments
+      .to_css_internal(dest, is_custom_property, is_math_function(&self.name.0))?;
     dest.write_char(')')
   }
 
