@@ -14608,6 +14608,197 @@ mod tests {
   }
 
   #[test]
+  fn test_transform_origin() {
+    use crate::properties::{transform::TransformOrigin, PropertyId};
+    use crate::traits::Parse;
+
+    // 3-value forms with z offset (issue #1403 repro cases + keyword/length combinations)
+    for (input, expected) in [
+      ("left top 30px", "0 0 30px"),
+      ("top left 30px", "0 0 30px"),
+      ("center top 30px", "50% 0 30px"),
+      ("top center 30px", "50% 0 30px"),
+      ("right bottom 30px", "100% 100% 30px"),
+      ("bottom right 30px", "100% 100% 30px"),
+      ("0% 0% 30px", "0 0 30px"),
+      ("center left 10px", "0 50% 10px"),
+      ("left center 10px", "0 50% 10px"),
+      ("center right 10px", "100% 50% 10px"),
+      ("right center 10px", "100% 50% 10px"),
+      ("center center 10px", "50% 50% 10px"),
+      ("center bottom 30px", "50% 100% 30px"),
+      ("bottom center 30px", "50% 100% 30px"),
+      ("left 20px 30px", "0 20px 30px"),
+      ("right 20px 30px", "100% 20px 30px"),
+      ("center 20px 30px", "50% 20px 30px"),
+      ("10px top 30px", "10px 0 30px"),
+      ("10px bottom 30px", "10px 100% 30px"),
+      ("10px center 30px", "10px 50% 30px"),
+      ("10px 20% 30px", "10px 20% 30px"),
+      ("10px 20px -5px", "10px 20px -5px"),
+      // calc() in x, y, and z
+      ("calc(100% - 10px) top 30px", "calc(100% - 10px) 0 30px"),
+      ("left calc(50% + 10px) 30px", "0 calc(50% + 10px) 30px"),
+      ("left top calc(10px + 20px)", "0 0 30px"),
+      ("left top calc(10px + 1em)", "0 0 calc(10px + 1em)"),
+      // Zero z offset omitted
+      ("left top 0px", "0 0"),
+      ("left top 0", "0 0"),
+      ("left top 0em", "0 0"),
+      ("left center 0px", "0"),
+      ("center top 0px", "top"),
+      ("center center 0px", "50%"),
+      ("10px 20px 0px", "10px 20px"),
+      ("left top calc(10px - 10px)", "0 0"),
+      // 1-value and 2-value forms
+      ("left", "0"),
+      ("right", "100%"),
+      ("top", "top"),
+      ("bottom", "bottom"),
+      ("center", "50%"),
+      ("10px", "10px"),
+      ("left top", "0 0"),
+      ("top left", "0 0"),
+      ("right bottom", "100% 100%"),
+      ("bottom right", "100% 100%"),
+      ("center top", "top"),
+      ("top center", "top"),
+      ("left center", "0"),
+      ("center left", "0"),
+      ("center center", "50%"),
+      ("left 10px", "0 10px"),
+      ("20px top", "20px 0"),
+      ("20px center", "20px"),
+      ("center 20px", "50% 20px"),
+    ] {
+      minify_test(
+        &format!(".a {{ transform-origin: {} }}", input),
+        &format!(".a{{transform-origin:{}}}", expected),
+      );
+    }
+
+    test(
+      r#"
+      .a {
+        transform-origin: center;
+      }
+      .b {
+        transform-origin: left top 30px;
+      }
+      .c {
+        transform-origin: center top 30px;
+      }
+      "#,
+      indoc! {r#"
+      .a {
+        transform-origin: center;
+      }
+
+      .b {
+        transform-origin: 0 0 30px;
+      }
+
+      .c {
+        transform-origin: 50% 0 30px;
+      }
+      "#},
+    );
+
+    prefix_test(
+      r#"
+      .a {
+        -webkit-transform-origin: top left 30px;
+        transform-origin: left top 30px;
+      }
+      "#,
+      indoc! {r#"
+      .a {
+        -webkit-transform-origin: 0 0 30px;
+        -moz-transform-origin: 0 0 30px;
+        transform-origin: 0 0 30px;
+      }
+      "#},
+      Browsers {
+        firefox: Some(6 << 16),
+        safari: Some(6 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    // Invalid transform-origin syntax per CSS Transforms 1 §5.2 must be rejected
+    for invalid in [
+      "left 10px center",
+      "left 10px top 20px",
+      "right 20px bottom 30px",
+      "bottom 10% right 20%",
+      "right 30% top -60px",
+      "left top 50%",
+      "left top 0%",
+      "0% 0% 50%",
+      "center left 10%",
+      "left top calc(10px + 50%)",
+      "top 20px",
+      "top 20px 30px",
+      "10px left",
+      "10px right 30px",
+      "left right",
+      "top bottom",
+      "left top 10px 20px",
+    ] {
+      assert!(
+        TransformOrigin::parse_string(invalid).is_err(),
+        "expected {:?} to fail TransformOrigin::parse_string",
+        invalid
+      );
+      let prop = Property::parse_string(
+        PropertyId::TransformOrigin(VendorPrefix::None),
+        invalid,
+        ParserOptions::default(),
+      )
+      .unwrap();
+      assert!(
+        matches!(prop, Property::Unparsed(_)),
+        "expected {:?} to fall back to Property::Unparsed, got {:?}",
+        invalid,
+        prop
+      );
+    }
+
+    #[cfg(feature = "visitor")]
+    {
+      use crate::values::length::LengthValue;
+      use crate::visit_types;
+      use crate::visitor::{Visit, VisitTypes, Visitor};
+      use std::convert::Infallible;
+
+      struct PxToRem;
+      impl<'i> Visitor<'i> for PxToRem {
+        type Error = Infallible;
+        fn visit_types(&self) -> VisitTypes {
+          visit_types!(LENGTHS)
+        }
+        fn visit_length(&mut self, length: &mut LengthValue) -> Result<(), Self::Error> {
+          if let LengthValue::Px(px) = length {
+            *length = LengthValue::Rem(*px / 16.0);
+          }
+          Ok(())
+        }
+      }
+
+      let mut stylesheet =
+        StyleSheet::parse(".a { transform-origin: 16px 32px 48px; }", ParserOptions::default()).unwrap();
+      stylesheet.visit(&mut PxToRem).unwrap();
+      let res = stylesheet
+        .to_css(PrinterOptions {
+          minify: true,
+          ..PrinterOptions::default()
+        })
+        .unwrap();
+      assert_eq!(res.code, ".a{transform-origin:1rem 2rem 3rem}");
+    }
+  }
+
+  #[test]
   fn test_zero_translate3d() {
     minify_test(
       indoc! {"

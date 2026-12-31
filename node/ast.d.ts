@@ -4305,7 +4305,7 @@ export type Declaration =
     }
   | {
       property: "transform-origin";
-      value: Position;
+      value: TransformOrigin;
       vendorPrefix: VendorPrefix;
     }
   | {
@@ -7902,6 +7902,23 @@ export type Transform =
       type: "matrix3d";
       value: Matrix3DForFloat;
     };
+/**
+ * A value for the [transform-origin](https://drafts.csswg.org/css-transforms-1/#transform-origin-property) property.
+ */
+export interface TransformOrigin {
+  /**
+   * The x-position.
+   */
+  x: PositionComponentFor_HorizontalPositionKeyword;
+  /**
+   * The y-position.
+   */
+  y: PositionComponentFor_VerticalPositionKeyword;
+  /**
+   * The z-offset.
+   */
+  z?: Length;
+}
 /**
  * A value for the [transform-style](https://drafts.csswg.org/css-transforms-2/#transform-style-property) property.
  */

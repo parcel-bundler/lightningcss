@@ -7,12 +7,17 @@ use crate::error::{ParserError, PrinterError};
 use crate::macros::enum_property;
 use crate::prefixes::Feature;
 use crate::printer::Printer;
-use crate::traits::{Parse, PropertyHandler, ToCss, Zero};
+use crate::targets::Browsers;
+use crate::traits::{IsCompatible, Parse, PropertyHandler, ToCss, Zero};
 use crate::values::number::NonNegative;
 use crate::values::{
   angle::Angle,
   length::{Length, LengthPercentage},
-  percentage::NumberOrPercentage,
+  percentage::{NumberOrPercentage, Percentage},
+  position::{
+    HorizontalPosition, HorizontalPositionKeyword, Position, PositionComponent, VerticalPosition,
+    VerticalPositionKeyword,
+  },
 };
 use crate::vendor_prefix::VendorPrefix;
 #[cfg(feature = "visitor")]
@@ -1370,6 +1375,177 @@ impl Transform {
       _ => {}
     }
     None
+  }
+}
+
+/// A value for the [transform-origin](https://drafts.csswg.org/css-transforms-1/#transform-origin-property) property.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "visitor", derive(Visit))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "into_owned", derive(static_self::IntoOwned))]
+pub struct TransformOrigin {
+  /// The x-position.
+  pub x: HorizontalPosition,
+  /// The y-position.
+  pub y: VerticalPosition,
+  /// The z-offset.
+  #[cfg_attr(feature = "serde", serde(default = "Length::zero"))]
+  pub z: Length,
+}
+
+impl Default for TransformOrigin {
+  fn default() -> TransformOrigin {
+    TransformOrigin {
+      x: HorizontalPosition::Center,
+      y: VerticalPosition::Center,
+      z: Length::zero(),
+    }
+  }
+}
+
+fn parse_vertical_origin<'i, 't>(
+  input: &mut Parser<'i, 't>,
+) -> Result<VerticalPosition, ParseError<'i, ParserError<'i>>> {
+  if input.try_parse(|i| i.expect_ident_matching("center")).is_ok() {
+    return Ok(VerticalPosition::Center);
+  }
+  if let Ok(side) = input.try_parse(VerticalPositionKeyword::parse) {
+    return Ok(VerticalPosition::Side { side, offset: None });
+  }
+  Ok(VerticalPosition::Length(LengthPercentage::parse(input)?))
+}
+
+impl<'i> Parse<'i> for TransformOrigin {
+  fn parse<'t>(input: &mut Parser<'i, 't>) -> Result<Self, ParseError<'i, ParserError<'i>>> {
+    if input.try_parse(|i| i.expect_ident_matching("center")).is_ok() {
+      if let Ok(y) = input.try_parse(parse_vertical_origin) {
+        let z = input.try_parse(Length::parse).unwrap_or_else(|_| Length::zero());
+        return Ok(TransformOrigin {
+          x: HorizontalPosition::Center,
+          y,
+          z,
+        });
+      }
+      if let Ok(side) = input.try_parse(HorizontalPositionKeyword::parse) {
+        let z = input.try_parse(Length::parse).unwrap_or_else(|_| Length::zero());
+        return Ok(TransformOrigin {
+          x: HorizontalPosition::Side { side, offset: None },
+          y: VerticalPosition::Center,
+          z,
+        });
+      }
+      return Ok(TransformOrigin {
+        x: HorizontalPosition::Center,
+        y: VerticalPosition::Center,
+        z: Length::zero(),
+      });
+    }
+
+    let x = if let Ok(side) = input.try_parse(HorizontalPositionKeyword::parse) {
+      Some(HorizontalPosition::Side { side, offset: None })
+    } else if let Ok(lp) = input.try_parse(LengthPercentage::parse) {
+      Some(HorizontalPosition::Length(lp))
+    } else {
+      None
+    };
+
+    if let Some(x) = x {
+      if let Ok(y) = input.try_parse(parse_vertical_origin) {
+        let z = input.try_parse(Length::parse).unwrap_or_else(|_| Length::zero());
+        return Ok(TransformOrigin { x, y, z });
+      }
+      return Ok(TransformOrigin {
+        x,
+        y: VerticalPosition::Center,
+        z: Length::zero(),
+      });
+    }
+
+    let side = VerticalPositionKeyword::parse(input)?;
+    let y = VerticalPosition::Side { side, offset: None };
+    if input.try_parse(|i| i.expect_ident_matching("center")).is_ok() {
+      let z = input.try_parse(Length::parse).unwrap_or_else(|_| Length::zero());
+      return Ok(TransformOrigin {
+        x: HorizontalPosition::Center,
+        y,
+        z,
+      });
+    }
+    if let Ok(x_side) = input.try_parse(HorizontalPositionKeyword::parse) {
+      let z = input.try_parse(Length::parse).unwrap_or_else(|_| Length::zero());
+      return Ok(TransformOrigin {
+        x: HorizontalPosition::Side {
+          side: x_side,
+          offset: None,
+        },
+        y,
+        z,
+      });
+    }
+
+    Ok(TransformOrigin {
+      x: HorizontalPosition::Center,
+      y,
+      z: Length::zero(),
+    })
+  }
+}
+
+fn to_css_origin_component<W, S>(
+  component: &PositionComponent<S>,
+  dest: &mut Printer<W>,
+) -> Result<(), PrinterError>
+where
+  W: std::fmt::Write,
+  S: Into<LengthPercentage> + Copy + ToCss,
+{
+  match component {
+    PositionComponent::Center => LengthPercentage::Percentage(Percentage(0.5)).to_css(dest),
+    PositionComponent::Length(len) if len.is_zero() => LengthPercentage::zero().to_css(dest),
+    PositionComponent::Length(len) => len.to_css(dest),
+    PositionComponent::Side { side, offset: None } => {
+      let lp: LengthPercentage = (*side).into();
+      lp.to_css(dest)
+    }
+    PositionComponent::Side { .. } => component.to_css(dest),
+  }
+}
+
+impl ToCss for TransformOrigin {
+  fn to_css<W>(&self, dest: &mut Printer<W>) -> Result<(), PrinterError>
+  where
+    W: std::fmt::Write,
+  {
+    if self.z.is_zero() {
+      let pos = Position {
+        x: self.x.clone(),
+        y: self.y.clone(),
+      };
+      return pos.to_css(dest);
+    }
+
+    to_css_origin_component(&self.x, dest)?;
+    dest.write_char(' ')?;
+    to_css_origin_component(&self.y, dest)?;
+    dest.write_char(' ')?;
+    self.z.to_css(dest)
+  }
+}
+
+impl IsCompatible for TransformOrigin {
+  fn is_compatible(&self, browsers: Browsers) -> bool {
+    let x_ok = match &self.x {
+      HorizontalPosition::Length(lp) | HorizontalPosition::Side { offset: Some(lp), .. } => {
+        lp.is_compatible(browsers)
+      }
+      _ => true,
+    };
+    let y_ok = match &self.y {
+      VerticalPosition::Length(lp) | VerticalPosition::Side { offset: Some(lp), .. } => lp.is_compatible(browsers),
+      _ => true,
+    };
+    x_ok && y_ok && self.z.is_compatible(browsers)
   }
 }
 
