@@ -20831,6 +20831,36 @@ mod tests {
     );
 
     prefix_test(
+      ".foo { color: oklch(92.19% 0.04 20 / var(--alpha)); --bg: oklab(0 0 0 / var(--alpha)); --other: oklch(var(--channels) / var(--alpha)) }",
+      indoc! { r#"
+        .foo {
+          color: rgba(255, 219, 218, var(--alpha));
+          --bg: rgba(0, 0, 0, var(--alpha));
+          --other: oklch(var(--channels) / var(--alpha));
+        }
+
+        @supports (color: color(display-p3 0 0 0)) {
+          .foo {
+            color: color(display-p3 .977502 .865127 .858703 / var(--alpha));
+            --bg: color(display-p3 0 0 0 / var(--alpha));
+          }
+        }
+
+        @supports (color: lab(0% 0 0)) {
+          .foo {
+            color: lab(90.5374% 12.6997 5.39228 / var(--alpha));
+            --bg: lab(0% 0 0 / var(--alpha));
+          }
+        }
+      "#},
+      Browsers {
+        chrome: Some(49 << 16),
+        safari: Some(11 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
       r#"
       .foo {
         --a: rgb(0 0 0 / var(--alpha));

@@ -11,8 +11,8 @@ use crate::targets::{should_compile, Features, Targets};
 use crate::traits::{Parse, ParseWithOptions, ToCss};
 use crate::values::angle::Angle;
 use crate::values::color::{
-  parse_hsl_hwb_components, parse_rgb_components, ColorFallbackKind, ComponentParser, CssColor, LightDarkColor,
-  HSL, RGB, RGBA,
+  parse_hsl_hwb_components, parse_rgb_components, ColorFallbackKind, ComponentParser, CssColor, LABColor,
+  LightDarkColor, HSL, LAB, OKLAB, OKLCH, P3, RGB, RGBA,
 };
 use crate::values::ident::{CustomIdent, DashedIdent, DashedIdentReference, Ident};
 use crate::values::length::{serialize_dimension, LengthValue};
@@ -1016,6 +1016,9 @@ impl<'i> TokenList<'i> {
           fallbacks |= color.get_possible_fallbacks(targets);
         }
         TokenOrValue::Function(f) => {
+          if let Some((color, _)) = f.oklab_with_alpha() {
+            fallbacks |= CssColor::LAB(Box::new(color)).get_possible_fallbacks(targets);
+          }
           fallbacks |= f.arguments.get_necessary_fallbacks(targets);
         }
         TokenOrValue::Var(v) => {
@@ -1041,7 +1044,7 @@ impl<'i> TokenList<'i> {
       .iter()
       .map(|token| match token {
         TokenOrValue::Color(color) => TokenOrValue::Color(color.get_fallback(kind)),
-        TokenOrValue::Function(f) => TokenOrValue::Function(f.get_fallback(kind)),
+        TokenOrValue::Function(f) => f.get_fallback(kind),
         TokenOrValue::Var(v) => TokenOrValue::Var(v.get_fallback(kind)),
         TokenOrValue::Env(e) => TokenOrValue::Env(e.get_fallback(kind)),
         _ => token.clone(),
@@ -1078,7 +1081,7 @@ impl<'i> TokenList<'i> {
           TokenOrValue::Color(color) => {
             *color = color.get_fallback(lowest_fallback);
           }
-          TokenOrValue::Function(f) => *f = f.get_fallback(lowest_fallback),
+          TokenOrValue::Function(f) => *token = f.get_fallback(lowest_fallback),
           TokenOrValue::Var(v) if v.fallback.is_some() => *v = v.get_fallback(lowest_fallback),
           TokenOrValue::Env(v) if v.fallback.is_some() => *v = v.get_fallback(lowest_fallback),
           _ => {}
@@ -1437,11 +1440,121 @@ impl<'i> Function<'i> {
     dest.write_char(')')
   }
 
-  fn get_fallback(&self, kind: ColorFallbackKind) -> Self {
-    Function {
+  // A variable in a color channel can expand to several components. Only convert
+  // when all three channels are known and the variable is confined to the alpha.
+  fn oklab_with_alpha(&self) -> Option<(LABColor, &TokenOrValue<'i>)> {
+    let polar = match_ignore_ascii_case! { &*self.name.0,
+      "oklab" => false,
+      "oklch" => true,
+      _ => return None,
+    };
+    let mut args = self
+      .arguments
+      .0
+      .iter()
+      .filter(|t| !matches!(t, TokenOrValue::Token(Token::WhiteSpace(_) | Token::Comment(_))));
+    let channel = |t: &TokenOrValue, basis| match t {
+      TokenOrValue::Token(Token::Number { value, .. }) => Some(*value),
+      TokenOrValue::Token(Token::Percentage { unit_value, .. }) => Some(*unit_value * basis),
+      _ => None,
+    };
+    let l = channel(args.next()?, 1.0)?.max(0.0);
+    let a = channel(args.next()?, 0.4)?;
+    let third = args.next()?;
+    if !matches!(args.next()?, TokenOrValue::Token(Token::Delim('/'))) {
+      return None;
+    }
+    let alpha = args.next()?;
+    if !matches!(
+      alpha,
+      TokenOrValue::Var(_) | TokenOrValue::Env(_) | TokenOrValue::Function(_)
+    ) || args.next().is_some()
+    {
+      return None;
+    }
+    let color = if polar {
+      let h = match third {
+        TokenOrValue::Angle(angle) => angle.to_degrees(),
+        TokenOrValue::Token(Token::Number { value, .. }) => *value,
+        _ => return None,
+      };
+      OKLCH {
+        l,
+        c: a.max(0.0),
+        h,
+        alpha: 1.0,
+      }
+      .into()
+    } else {
+      OKLAB {
+        l,
+        a,
+        b: channel(third, 0.4)?,
+        alpha: 1.0,
+      }
+      .into()
+    };
+    Some((color, alpha))
+  }
+
+  fn get_fallback(&self, kind: ColorFallbackKind) -> TokenOrValue<'i> {
+    if let Some((color, alpha)) = self.oklab_with_alpha() {
+      let space = || Token::WhiteSpace(" ".into()).into();
+      let number = |value| {
+        Token::Number {
+          has_sign: false,
+          value,
+          int_value: None,
+        }
+        .into()
+      };
+      let (name, mut args) = match kind {
+        ColorFallbackKind::RGB => {
+          let rgb = RGBA::from(color);
+          return TokenOrValue::UnresolvedColor(UnresolvedColor::RGB {
+            r: rgb.red as f32,
+            g: rgb.green as f32,
+            b: rgb.blue as f32,
+            alpha: TokenList(vec![alpha.clone()]),
+          });
+        }
+        ColorFallbackKind::P3 => {
+          let rgb = P3::from(color);
+          (
+            "color",
+            vec![
+              Token::Ident("display-p3".into()).into(),
+              space(),
+              number(rgb.r),
+              space(),
+              number(rgb.g),
+              space(),
+              number(rgb.b),
+            ],
+          )
+        }
+        ColorFallbackKind::LAB => {
+          let lab = LAB::from(color);
+          let l = Token::Percentage {
+            has_sign: false,
+            unit_value: lab.l / 100.0,
+            int_value: (lab.l.fract() == 0.0).then_some(lab.l as i32),
+          };
+          ("lab", vec![l.into(), space(), number(lab.a), space(), number(lab.b)])
+        }
+        _ => unreachable!(),
+      };
+      args.extend([space(), Token::Delim('/').into(), space(), alpha.clone()]);
+      return TokenOrValue::Function(Function {
+        name: Ident(name.into()),
+        arguments: TokenList(args),
+      });
+    }
+
+    TokenOrValue::Function(Function {
       name: self.name.clone(),
       arguments: self.arguments.get_fallback(kind),
-    }
+    })
   }
 }
 
