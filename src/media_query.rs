@@ -1758,6 +1758,23 @@ fn consume_operation_or_colon<'i, 't>(
   }))
 }
 
+/// Returns the first custom media rule that is referenced in the given condition.
+fn find_custom_media<'a, 'i>(
+  condition: &MediaCondition<'i>,
+  custom_media: &'a HashMap<CowArcStr<'i>, CustomMediaRule<'i>>,
+) -> Option<&'a CustomMediaRule<'i>> {
+  match condition {
+    MediaCondition::Feature(QueryFeature::Boolean {
+      name: MediaFeatureName::Custom(name),
+    }) => custom_media.get(&name.0),
+    MediaCondition::Not(condition) => find_custom_media(condition, custom_media),
+    MediaCondition::Operation { conditions, .. } => conditions
+      .iter()
+      .find_map(|condition| find_custom_media(condition, custom_media)),
+    _ => None,
+  }
+}
+
 fn process_condition<'i>(
   loc: Location,
   custom_media: &HashMap<CowArcStr<'i>, CustomMediaRule<'i>>,
@@ -1768,6 +1785,7 @@ fn process_condition<'i>(
 ) -> Result<bool, MinifyError> {
   match condition {
     MediaCondition::Not(cond) => {
+      let outer = (media_type.clone(), qualifier.clone());
       let used = process_condition(loc, custom_media, media_type, qualifier, &mut *cond, seen)?;
       if !used {
         // If unused, only a media type remains so apply a not qualifier.
@@ -1780,6 +1798,18 @@ fn process_condition<'i>(
         return Ok(false);
       }
 
+      if outer != (media_type.clone(), qualifier.clone()) {
+        // The condition brought its own media type. `not` can only negate the media type
+        // and the condition together, so it moves to the qualifier.
+        *qualifier = if *qualifier == Some(Qualifier::Not) {
+          None
+        } else {
+          Some(Qualifier::Not)
+        };
+        *condition = (**cond).clone();
+        return Ok(true);
+      }
+
       // Unwrap nested nots
       match &**cond {
         MediaCondition::Not(cond) => {
@@ -1788,10 +1818,29 @@ fn process_condition<'i>(
         _ => {}
       }
     }
-    MediaCondition::Operation { conditions, .. } => {
+    MediaCondition::Operation { conditions, operator } => {
       let mut res = Ok(true);
       conditions.retain_mut(|condition| {
+        let negated = match condition {
+          MediaCondition::Not(cond) => find_custom_media(cond, custom_media),
+          _ => None,
+        };
+        let outer = (media_type.clone(), qualifier.clone());
         let r = process_condition(loc, custom_media, media_type, qualifier, condition, seen);
+        if let (Ok(_), Some(rule)) = (&r, negated) {
+          // A negated media type would apply to the other conditions as well.
+          if outer != (media_type.clone(), qualifier.clone())
+            && (*operator == Operator::Or || *qualifier == Some(Qualifier::Not))
+          {
+            res = Err(ErrorWithLocation {
+              kind: MinifyErrorKind::UnsupportedCustomMediaBooleanLogic {
+                custom_media_loc: rule.loc,
+              },
+              loc,
+            });
+            return false;
+          }
+        }
         if let Ok(used) = r {
           used
         } else {
