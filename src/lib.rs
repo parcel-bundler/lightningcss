@@ -4860,7 +4860,7 @@ mod tests {
 
     minify_test(
       ".foo { background-position: bottom left }",
-      ".foo{background-position:0 100%}",
+      ".foo{background-position:0% 100%}",
     );
     minify_test(
       ".foo { background-position: left 10px center }",
@@ -4896,7 +4896,7 @@ mod tests {
     );
     minify_test(
       ".foo { background-position: left 10px top }",
-      ".foo{background-position:10px 0}",
+      ".foo{background-position:10px 0%}",
     );
     minify_test(
       ".foo { background-position: bottom right }",
@@ -4912,7 +4912,7 @@ mod tests {
     );
     minify_test(
       ".foo { background-position: left center }",
-      ".foo{background-position:0}",
+      ".foo{background-position:0%}",
     );
     minify_test(
       ".foo { background-position: right center }",
@@ -4923,11 +4923,23 @@ mod tests {
       ".foo{background-position:20px}",
     );
 
+    minify_test(".a { background-position: left }", ".a{background-position:0%}");
+    minify_test(
+      ".b { background-position: right top }",
+      ".b{background-position:100% 0%}",
+    );
+    minify_test(".c { background-position: 0% 0% }", ".c{background-position:0% 0%}");
+    minify_test(".d { mask-position: left }", ".d{mask-position:0%}");
+    minify_test(
+      ".e { background: url(a.png) left no-repeat }",
+      ".e{background:url(a.png) 0% no-repeat}",
+    );
+
     minify_test(
       ".foo { background: url('img-sprite.png') no-repeat bottom right }",
       ".foo{background:url(img-sprite.png) 100% 100% no-repeat}",
     );
-    minify_test(".foo { background: transparent }", ".foo{background:0 0}");
+    minify_test(".foo { background: transparent }", ".foo{background:0% 0%}");
 
     minify_test(".foo { background: url(\"data:image/svg+xml,%3Csvg width='168' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E\") }", ".foo{background:url(\"data:image/svg+xml,%3Csvg width='168' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E\")}");
 
@@ -5110,7 +5122,7 @@ mod tests {
     );
 
     minify_test(".foo { background: none center }", ".foo{background:50%}");
-    minify_test(".foo { background: none }", ".foo{background:0 0}");
+    minify_test(".foo { background: none }", ".foo{background:0% 0%}");
 
     prefix_test(
       r#"
@@ -15045,11 +15057,11 @@ mod tests {
     );
     minify_test(
       ".foo { background: radial-gradient(at top left, yellow, blue) }",
-      ".foo{background:radial-gradient(at 0 0,#ff0,#00f)}",
+      ".foo{background:radial-gradient(at 0% 0%,#ff0,#00f)}",
     );
     minify_test(
       ".foo { background: radial-gradient(5em circle at top left, yellow, blue) }",
-      ".foo{background:radial-gradient(5em at 0 0,#ff0,#00f)}",
+      ".foo{background:radial-gradient(5em at 0% 0%,#ff0,#00f)}",
     );
     minify_test(
       ".foo { background: radial-gradient(circle at 100%, #333, #333 50%, #eee 75%, #333 75%) }",
@@ -15426,8 +15438,8 @@ mod tests {
       indoc! {r#"
       .foo {
         background-image: -webkit-gradient(radial, left top, 0, left top, 20, from(red), to(#00f));
-        background-image: -webkit-radial-gradient(20px at 0 0, red, #00f);
-        background-image: radial-gradient(20px at 0 0, red, #00f);
+        background-image: -webkit-radial-gradient(20px at 0% 0%, red, #00f);
+        background-image: radial-gradient(20px at 0% 0%, red, #00f);
       }
       "#},
       Browsers {
@@ -15462,7 +15474,7 @@ mod tests {
       "#,
       indoc! {r#"
       .foo {
-        background-image: radial-gradient(20px at 0 0, red, #00f);
+        background-image: radial-gradient(20px at 0% 0%, red, #00f);
       }
       "#},
       Browsers {
@@ -15480,7 +15492,7 @@ mod tests {
       "#,
       indoc! {r#"
       .foo {
-        background: radial-gradient(20px at 0 0, red, #00f);
+        background: radial-gradient(20px at 0% 0%, red, #00f);
       }
       "#},
       Browsers {
@@ -29627,7 +29639,7 @@ mod tests {
     );
     minify_test(
       ".foo { mask: url(masks.svg#star) left / 16px repeat-y, url(masks.svg#circle) right / 16px repeat-y }",
-      ".foo{mask:url(masks.svg#star) 0/16px repeat-y,url(masks.svg#circle) 100%/16px repeat-y}",
+      ".foo{mask:url(masks.svg#star) 0%/16px repeat-y,url(masks.svg#circle) 100%/16px repeat-y}",
     );
 
     minify_test(

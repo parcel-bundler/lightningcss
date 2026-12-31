@@ -428,7 +428,7 @@ fn test_set() {
     "background-position-x",
     "20px",
     false,
-    "background: linear-gradient(red, green) 20px 0",
+    "background: linear-gradient(red, green) 20px 0%",
   );
   set_test(
     "background: linear-gradient(red, green)",

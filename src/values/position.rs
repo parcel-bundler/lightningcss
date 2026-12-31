@@ -214,7 +214,7 @@ impl ToCss for Position {
         x_lp.to_css(dest)
       }
       (&HorizontalPosition::Side { side, offset: None }, y) if y.is_center() => {
-        let p: LengthPercentage = side.into();
+        let p: LengthPercentage = side.to_position_component();
         p.to_css(dest)
       }
       (x, y_pos @ &VerticalPosition::Side { offset: None, .. }) if x.is_center() => y_pos.to_css(dest),
@@ -230,31 +230,24 @@ impl ToCss for Position {
         y_pos.to_css(dest)
       }
       (&HorizontalPosition::Side { side: x, offset: None }, &VerticalPosition::Side { side: y, offset: None }) => {
-        let x: LengthPercentage = x.into();
-        let y: LengthPercentage = y.into();
+        let x: LengthPercentage = x.to_position_component();
+        let y: LengthPercentage = y.to_position_component();
         x.to_css(dest)?;
         dest.write_str(" ")?;
         y.to_css(dest)
       }
       (x_pos, y_pos) => {
-        let zero = LengthPercentage::zero();
+        let zero = LengthPercentage::Percentage(Percentage(0.0));
         let fifty = LengthPercentage::Percentage(Percentage(0.5));
         let x_len = match &x_pos {
           HorizontalPosition::Side {
             side: HorizontalPositionKeyword::Left,
-            offset,
-          } => {
-            if let Some(len) = offset {
-              if len.is_zero() {
-                Some(&zero)
-              } else {
-                Some(len)
-              }
-            } else {
-              Some(&zero)
-            }
-          }
-          HorizontalPosition::Length(len) if len.is_zero() => Some(&zero),
+            offset: Some(len),
+          } => Some(len),
+          HorizontalPosition::Side {
+            side: HorizontalPositionKeyword::Left,
+            offset: None,
+          } => Some(&zero),
           HorizontalPosition::Length(len) => Some(len),
           HorizontalPosition::Center => Some(&fifty),
           _ => None,
@@ -263,19 +256,12 @@ impl ToCss for Position {
         let y_len = match &y_pos {
           VerticalPosition::Side {
             side: VerticalPositionKeyword::Top,
-            offset,
-          } => {
-            if let Some(len) = offset {
-              if len.is_zero() {
-                Some(&zero)
-              } else {
-                Some(len)
-              }
-            } else {
-              Some(&zero)
-            }
-          }
-          VerticalPosition::Length(len) if len.is_zero() => Some(&zero),
+            offset: Some(len),
+          } => Some(len),
+          VerticalPosition::Side {
+            side: VerticalPositionKeyword::Top,
+            offset: None,
+          } => Some(&zero),
           VerticalPosition::Length(len) => Some(len),
           VerticalPosition::Center => Some(&fifty),
           _ => None,
@@ -396,6 +382,15 @@ enum_property! {
   }
 }
 
+impl HorizontalPositionKeyword {
+  fn to_position_component(self) -> LengthPercentage {
+    match self {
+      HorizontalPositionKeyword::Left => LengthPercentage::Percentage(Percentage(0.0)),
+      HorizontalPositionKeyword::Right => LengthPercentage::Percentage(Percentage(1.0)),
+    }
+  }
+}
+
 impl Into<LengthPercentage> for HorizontalPositionKeyword {
   fn into(self) -> LengthPercentage {
     match self {
@@ -412,6 +407,15 @@ enum_property! {
     Top,
     /// The `bottom` keyword.
     Bottom,
+  }
+}
+
+impl VerticalPositionKeyword {
+  fn to_position_component(self) -> LengthPercentage {
+    match self {
+      VerticalPositionKeyword::Top => LengthPercentage::Percentage(Percentage(0.0)),
+      VerticalPositionKeyword::Bottom => LengthPercentage::Percentage(Percentage(1.0)),
+    }
   }
 }
 
