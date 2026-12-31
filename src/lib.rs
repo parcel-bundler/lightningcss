@@ -16685,28 +16685,54 @@ mod tests {
     // which is why the bug survived the tests that shipped with the feature.
     minify_test(
       "@supports (display: flex) and (-webkit-box-orient: vertical) { .a { color: red } }",
-      "@supports (display:flex) and ((-webkit-box-orient:vertical)){.a{color:red}}",
+      "@supports (display:flex) and (-webkit-box-orient:vertical){.a{color:red}}",
     );
     minify_test(
       "@supports (display: flex) or (-moz-appearance: none) { .a { color: red } }",
-      "@supports (display:flex) or ((-moz-appearance:none)){.a{color:red}}",
+      "@supports (display:flex) or (-moz-appearance:none){.a{color:red}}",
     );
     minify_test(
       "@supports (display: -webkit-box) and (-webkit-box-orient: vertical) and (-webkit-line-clamp: 3) { .a { color: red } }",
-      "@supports (display:-webkit-box) and ((-webkit-box-orient:vertical)) and (-webkit-line-clamp:3){.a{color:red}}",
+      "@supports (display:-webkit-box) and (-webkit-box-orient:vertical) and (-webkit-line-clamp:3){.a{color:red}}",
     );
     // Prefixed declarations only merge inside `or`. Inside `and` the merge would print an `or`.
     minify_test(
       "@supports (-webkit-appearance: none) and (-moz-appearance: none) { .a { color: red } }",
-      "@supports ((-webkit-appearance:none)) and ((-moz-appearance:none)){.a{color:red}}",
+      "@supports (-webkit-appearance:none) and (-moz-appearance:none){.a{color:red}}",
     );
     minify_test(
       "@supports (backdrop-filter: blur(1px)) and (-webkit-backdrop-filter: blur(1px)) { .a { color: red } }",
-      "@supports (backdrop-filter:blur(1px)) and ((-webkit-backdrop-filter:blur(1px))){.a{color:red}}",
+      "@supports (backdrop-filter:blur(1px)) and (-webkit-backdrop-filter:blur(1px)){.a{color:red}}",
     );
     minify_test(
       "@supports (not selector(::-webkit-scrollbar)) or (-moz-appearance: none) { .a { color: red } }",
-      "@supports (not selector(::-webkit-scrollbar)) or ((-moz-appearance:none)){.a{color:red}}",
+      "@supports (not selector(::-webkit-scrollbar)) or (-moz-appearance:none){.a{color:red}}",
+    );
+    // Exact duplicates inside `and` are dropped.
+    minify_test(
+      "@supports (-webkit-mask-image: none) and (-webkit-mask-image: none) { .a { color: red } }",
+      "@supports (-webkit-mask-image:none){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (display: grid) and (-webkit-mask-image: none) and (display: grid) and (mask-image: none) { .a { color: red } }",
+      "@supports (display:grid) and (-webkit-mask-image:none) and (mask-image:none){.a{color:red}}",
+    );
+    // A single prefix needs no inner parentheses; several print as a parenthesized `or`.
+    minify_test(
+      "@supports (-moz-appearance: none) { .a { color: red } }",
+      "@supports (-moz-appearance:none){.a{color:red}}",
+    );
+    minify_test(
+      "@supports not (-webkit-backdrop-filter: blur(1px)) { .a { color: red } }",
+      "@supports not (-webkit-backdrop-filter:blur(1px)){.a{color:red}}",
+    );
+    minify_test(
+      "@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .a { color: red } }",
+      "@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.a{color:red}}",
+    );
+    minify_test(
+      "@supports (display: grid) and ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .a { color: red } }",
+      "@supports (display:grid) and ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.a{color:red}}",
     );
     test(
       r#"
@@ -16951,7 +16977,7 @@ mod tests {
       }
     "#,
       indoc! { r#"
-      @supports ((-webkit-backdrop-filter: blur(20px))) or ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+      @supports (-webkit-backdrop-filter: blur(20px)) or ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
         div {
           -webkit-backdrop-filter: blur(10px);
           backdrop-filter: blur(10px);
@@ -30600,6 +30626,48 @@ mod tests {
         ..Browsers::default()
       },
     );
+    // Equal var() values with another prefix merge like parsed values, when the targets
+    // need no prefix.
+    for (a, b) in [("-webkit-", ""), ("", "-webkit-")] {
+      for property in ["filter", "backdrop-filter"] {
+        prefix_test(
+          &format!(".foo {{ {a}{property}: var(--x); {b}{property}: var(--x) }}"),
+          &format!(".foo {{\n  {property}: var(--x);\n}}\n"),
+          Browsers {
+            chrome: Some(120 << 16),
+            safari: Some(18 << 16),
+            ..Browsers::default()
+          },
+        );
+      }
+    }
+    prefix_test(
+      ".foo { -webkit-backdrop-filter: var(--x); backdrop-filter: var(--x) }",
+      indoc! { r#"
+        .foo {
+          -webkit-backdrop-filter: var(--x);
+          backdrop-filter: var(--x);
+        }
+      "#},
+      Browsers {
+        safari: Some(15 << 16),
+        chrome: Some(120 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      ".foo { -webkit-backdrop-filter: var(--x); backdrop-filter: var(--x); -webkit-backdrop-filter: var(--y) }",
+      indoc! { r#"
+        .foo {
+          backdrop-filter: var(--x);
+          -webkit-backdrop-filter: var(--y);
+        }
+      "#},
+      Browsers {
+        chrome: Some(120 << 16),
+        ..Browsers::default()
+      },
+    );
 
     prefix_test(
       ".foo { filter: drop-shadow(16px 16px 20px lab(40% 56.6 39)) }",
@@ -30675,6 +30743,101 @@ mod tests {
         },
       );
     }
+
+    // An earlier declaration with another prefix is only a fallback for the prefixes they share,
+    // so the later one gets color fallbacks for the other prefixes the targets use.
+    prefix_test(
+      ".foo { -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(50% .2 30)); backdrop-filter: drop-shadow(0 0 2px oklch(60% .2 30)) }",
+      indoc! { r#"
+        .foo {
+          -webkit-backdrop-filter: drop-shadow(0 0 2px #ba0d01);
+          -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+          backdrop-filter: drop-shadow(0 0 2px #de3e2d);
+          backdrop-filter: drop-shadow(0 0 2px lab(51.6908% 61.9679 48.0969));
+        }
+      "#},
+      Browsers {
+        chrome: Some(80 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      ".foo { -webkit-filter: blur(2px); filter: drop-shadow(0 0 2px lab(60% 20 30)) }",
+      indoc! { r#"
+        .foo {
+          -webkit-filter: blur(2px);
+          filter: drop-shadow(0 0 2px color(display-p3 .707018 .521798 .386657));
+          filter: drop-shadow(0 0 2px lab(60% 20 30));
+        }
+      "#},
+      Browsers {
+        safari: Some(13 << 16),
+        ..Browsers::default()
+      },
+    );
+    // Both values convert to the same lab() color, so they merge.
+    prefix_test(
+      ".foo { -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(50% .2 30)); backdrop-filter: drop-shadow(0 0 2px oklch(50% .2 30)) }",
+      indoc! { r#"
+        .foo {
+          -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+          backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+        }
+      "#},
+      Browsers {
+        safari: Some(15 << 16),
+        ..Browsers::default()
+      },
+    );
+    // An equal value only merges into the previous declaration when the prefixes it adds need no
+    // fallbacks, or the previous declaration's fallbacks already have them.
+    prefix_test(
+      ".foo { -webkit-backdrop-filter: drop-shadow(0 0 2px color(display-p3 1 0 0)); backdrop-filter: drop-shadow(0 0 2px color(display-p3 1 0 0)) }",
+      indoc! { r#"
+        .foo {
+          -webkit-backdrop-filter: drop-shadow(0 0 2px #ff0b0c);
+          -webkit-backdrop-filter: drop-shadow(0 0 2px color(display-p3 1 0 0));
+          backdrop-filter: drop-shadow(0 0 2px #ff0b0c);
+          backdrop-filter: drop-shadow(0 0 2px color(display-p3 1 0 0));
+        }
+      "#},
+      Browsers {
+        chrome: Some(80 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      ".foo { backdrop-filter: drop-shadow(0 0 2px oklch(50% .2 30)); -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(50% .2 30)) }",
+      indoc! { r#"
+        .foo {
+          -webkit-backdrop-filter: drop-shadow(0 0 2px #ba0d01);
+          backdrop-filter: drop-shadow(0 0 2px #ba0d01);
+          -webkit-backdrop-filter: drop-shadow(0 0 2px color(display-p3 .670054 .153367 .0926961));
+          backdrop-filter: drop-shadow(0 0 2px color(display-p3 .670054 .153367 .0926961));
+          -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+          backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+        }
+      "#},
+      Browsers {
+        safari: Some(13 << 16),
+        chrome: Some(80 << 16),
+        ..Browsers::default()
+      },
+    );
+    // Chrome does not use the -webkit- prefix, so it gets no fallbacks.
+    prefix_test(
+      ".foo { backdrop-filter: blur(2px); -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(60% .2 30)) }",
+      indoc! { r#"
+        .foo {
+          backdrop-filter: blur(2px);
+          -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(60% .2 30));
+        }
+      "#},
+      Browsers {
+        chrome: Some(80 << 16),
+        ..Browsers::default()
+      },
+    );
 
     // Chrome 90 supports neither `cqw` units nor `oklch()`, so the earlier filter is kept.
     prefix_test(
