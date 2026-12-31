@@ -403,6 +403,13 @@ impl<
     input: &mut Parser<'i, 't>,
     parse_ident: &dyn Fn(&str) -> Option<Calc<V>>,
   ) -> Result<Self, ParseError<'i, ParserError<'i>>> {
+    Ok(Self::parse_internal(input, parse_ident)?.censor_nan())
+  }
+
+  fn parse_internal<'t>(
+    input: &mut Parser<'i, 't>,
+    parse_ident: &dyn Fn(&str) -> Option<Calc<V>>,
+  ) -> Result<Self, ParseError<'i, ParserError<'i>>> {
     let location = input.current_source_location();
     let f = input.expect_function()?;
     let Some(name) = MathFunctionName::from_name(f) else {
@@ -443,6 +450,10 @@ impl<
           let max = Some(Calc::parse_sum(input, parse_ident)?);
           Ok((min, center, max))
         })?;
+
+        if let Some(nan) = Self::fold_nan([min.as_ref().unwrap(), &center, max.as_ref().unwrap()]) {
+          return Ok(nan);
+        }
 
         // According to the spec, the minimum should "win" over the maximum if they are in the wrong order.
         let cmp = match (&max, &center) {
@@ -550,11 +561,17 @@ impl<
       }),
       MathFunctionName::Abs => input.parse_nested_block(|input| {
         let v: Calc<V> = Self::parse_sum(input, parse_ident)?;
+        if is_nan(&v) {
+          return Ok(v);
+        }
         Self::apply_map(&v, f32::abs).map_or_else(|| Ok(Calc::Function(Box::new(MathFunction::Abs(v)))), |v| Ok(v))
       }),
       MathFunctionName::Sign => {
         input.parse_nested_block(|input| {
           let v: Calc<V> = Self::parse_sum(input, parse_ident)?;
+          if is_nan(&v) {
+            return Ok(Calc::Number(f32::NAN));
+          }
           match &v {
             Calc::Number(n) => return Ok(Calc::Number(n.sign())),
             Calc::Value(v) => {
@@ -589,12 +606,12 @@ impl<
           match *input.next()? {
             Token::Delim('+') => {
               let next = Calc::parse_product(input, parse_ident)?;
-              cur = cur.add(next).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
+              cur = Self::add_calc(cur, next).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
             }
             Token::Delim('-') => {
               let mut rhs = Calc::parse_product(input, parse_ident)?;
               rhs = rhs * -1.0;
-              cur = cur.add(rhs).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
+              cur = Self::add_calc(cur, rhs).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
             }
             ref t => {
               let t = t.clone();
@@ -623,10 +640,9 @@ impl<
           // At least one of the operands must be a number.
           let rhs = Self::parse_value(input, parse_ident)?;
           if let Calc::Number(val) = rhs {
-            node = node * val;
+            node = Self::mul_calc(node, val);
           } else if let Calc::Number(val) = node {
-            node = rhs;
-            node = node * val;
+            node = Self::mul_calc(rhs, val);
           } else {
             return Err(input.new_unexpected_token_error(Token::Delim('*')));
           }
@@ -635,7 +651,7 @@ impl<
           let rhs = Self::parse_value(input, parse_ident)?;
           if let Calc::Number(val) = rhs {
             if val != 0.0 {
-              node = node * (1.0 / val);
+              node = Self::mul_calc(node, 1.0 / val);
               continue;
             }
           }
@@ -663,9 +679,9 @@ impl<
     // need to rewind. Rewinding would make each enclosing block tokenize the failed function again
     // when it skips its remaining tokens.
     let res = if is_math_function {
-      Self::parse(input)
+      Self::parse_internal(input, &|_| None)
     } else {
-      input.try_parse(Self::parse)
+      input.try_parse(|input| Self::parse_internal(input, &|_| None))
     };
     match res {
       Ok(Calc::Function(f)) => {
@@ -708,6 +724,10 @@ impl<
   }
 
   fn reduce_args(args: &mut Vec<Calc<V>>, cmp: std::cmp::Ordering) -> Vec<Calc<V>> {
+    if let Some(nan) = Self::fold_nan(args.iter()) {
+      return vec![nan];
+    }
+
     // Reduces the arguments of a min() or max() expression, combining compatible values.
     // e.g. min(1px, 1em, 2px, 3in) => min(1px, 1em)
     // Also handles plain numbers: min(1, 2, 3) => min(1, 2)
@@ -771,6 +791,10 @@ impl<
     let a: Calc<V> = Calc::parse_sum(input, parse_ident)?;
     input.expect_comma()?;
     let b: Calc<V> = Calc::parse_sum(input, parse_ident)?;
+
+    if let Some(nan) = Self::fold_nan([&a, &b]) {
+      return Ok(nan);
+    }
 
     Ok(Self::apply_op(&a, &b, op).unwrap_or_else(|| Calc::Function(Box::new(fallback(a, b)))))
   }
@@ -920,6 +944,163 @@ impl<
 
     Ok(Self::apply_map(&sum, f32::sqrt))
   }
+
+  fn is_number(&self) -> bool {
+    matches!(self, Calc::Number(_)) || matches!(self, Calc::Function(f) if matches!(**f, MathFunction::Sign(_)))
+  }
+
+  fn first_value(&self) -> Option<&V> {
+    match self {
+      Calc::Value(v) => Some(v),
+      Calc::Number(_) => None,
+      Calc::Sum(a, b) => a.first_value().or_else(|| b.first_value()),
+      Calc::Product(_, c) => c.first_value(),
+      Calc::Function(f) => match &**f {
+        MathFunction::Calc(c) | MathFunction::Abs(c) => c.first_value(),
+        MathFunction::Sign(_) => None,
+        MathFunction::Min(args) | MathFunction::Max(args) | MathFunction::Hypot(args) => {
+          args.iter().find_map(|a| a.first_value())
+        }
+        MathFunction::Clamp(a, b, c) => a.first_value().or_else(|| b.first_value()).or_else(|| c.first_value()),
+        MathFunction::Round(_, a, b) | MathFunction::Rem(a, b) | MathFunction::Mod(a, b) => {
+          a.first_value().or_else(|| b.first_value())
+        }
+      },
+    }
+  }
+
+  fn all_values_compatible_with(&self, reference: &V) -> bool {
+    match self {
+      Calc::Value(v) => v.is_compatible_with(reference),
+      Calc::Number(_) => false,
+      Calc::Sum(a, b) => a.all_values_compatible_with(reference) && b.all_values_compatible_with(reference),
+      Calc::Product(_, c) => c.all_values_compatible_with(reference),
+      Calc::Function(f) => match &**f {
+        MathFunction::Calc(c) | MathFunction::Abs(c) => c.all_values_compatible_with(reference),
+        MathFunction::Sign(_) => false,
+        MathFunction::Min(args) | MathFunction::Max(args) | MathFunction::Hypot(args) => {
+          args.iter().all(|a| a.all_values_compatible_with(reference))
+        }
+        MathFunction::Clamp(a, b, c) => {
+          a.all_values_compatible_with(reference)
+            && b.all_values_compatible_with(reference)
+            && c.all_values_compatible_with(reference)
+        }
+        MathFunction::Round(_, a, b) | MathFunction::Rem(a, b) | MathFunction::Mod(a, b) => {
+          a.all_values_compatible_with(reference) && b.all_values_compatible_with(reference)
+        }
+      },
+    }
+  }
+
+  fn find_dimension_nan(&self) -> Option<Calc<V>> {
+    match self {
+      Calc::Value(v) => v.try_map(|_| f32::NAN).map(|v| Calc::Value(Box::new(v))),
+      Calc::Number(_) => None,
+      Calc::Sum(a, b) => a.find_dimension_nan().or_else(|| b.find_dimension_nan()),
+      Calc::Product(_, c) => c.find_dimension_nan(),
+      Calc::Function(f) => match &**f {
+        MathFunction::Calc(c) | MathFunction::Abs(c) => c.find_dimension_nan(),
+        MathFunction::Sign(_) => None,
+        MathFunction::Min(args) | MathFunction::Max(args) | MathFunction::Hypot(args) => {
+          args.iter().find_map(|a| a.find_dimension_nan())
+        }
+        MathFunction::Clamp(a, b, c) => a
+          .find_dimension_nan()
+          .or_else(|| b.find_dimension_nan())
+          .or_else(|| c.find_dimension_nan()),
+        MathFunction::Round(_, a, b) | MathFunction::Rem(a, b) | MathFunction::Mod(a, b) => {
+          a.find_dimension_nan().or_else(|| b.find_dimension_nan())
+        }
+      },
+    }
+  }
+
+  fn find_value_nan(&self) -> Option<Calc<V>> {
+    match self {
+      Calc::Value(v) => Some(Calc::Value(Box::new((**v).clone() * f32::NAN))),
+      Calc::Number(_) => None,
+      Calc::Sum(a, b) => a.find_value_nan().or_else(|| b.find_value_nan()),
+      Calc::Product(_, c) => c.find_value_nan(),
+      Calc::Function(f) => match &**f {
+        MathFunction::Calc(c) | MathFunction::Abs(c) => c.find_value_nan(),
+        MathFunction::Sign(_) => None,
+        MathFunction::Min(args) | MathFunction::Max(args) | MathFunction::Hypot(args) => {
+          args.iter().find_map(|a| a.find_value_nan())
+        }
+        MathFunction::Clamp(a, b, c) => {
+          a.find_value_nan().or_else(|| b.find_value_nan()).or_else(|| c.find_value_nan())
+        }
+        MathFunction::Round(_, a, b) | MathFunction::Rem(a, b) | MathFunction::Mod(a, b) => {
+          a.find_value_nan().or_else(|| b.find_value_nan())
+        }
+      },
+    }
+  }
+
+  fn fold_nan<'a>(args: impl IntoIterator<Item = &'a Calc<V>> + Clone) -> Option<Calc<V>>
+  where
+    V: 'a,
+  {
+    if !args.clone().into_iter().any(is_nan) {
+      return None;
+    }
+    if args.clone().into_iter().all(|a| a.is_number()) {
+      return Some(Calc::Number(f32::NAN));
+    }
+    if let Some(reference) = args.clone().into_iter().find_map(|a| a.first_value()) {
+      if args.clone().into_iter().all(|a| a.all_values_compatible_with(reference)) {
+        return args
+          .clone()
+          .into_iter()
+          .find_map(|a| a.find_dimension_nan())
+          .or_else(|| args.into_iter().find_map(|a| a.find_value_nan()));
+      }
+    }
+    None
+  }
+
+  fn add_calc(a: Calc<V>, b: Calc<V>) -> Result<Calc<V>, <V as TryFrom<Calc<V>>>::Error> {
+    if let Some(nan) = Self::fold_nan([&a, &b]) {
+      return Ok(nan);
+    }
+    a.add(b)
+  }
+
+  fn mul_calc(node: Calc<V>, val: f32) -> Calc<V> {
+    if val.is_nan() {
+      if node.is_number() {
+        return Calc::Number(f32::NAN);
+      }
+      if let Some(reference) = node.first_value() {
+        if node.all_values_compatible_with(reference) {
+          if let Some(nan) = node.find_dimension_nan().or_else(|| node.find_value_nan()) {
+            return nan;
+          }
+        }
+      }
+    }
+    node * val
+  }
+
+  /// Censors a top-level NaN calculation result to zero per CSS Values 4 §10.9.1.
+  fn censor_nan(self) -> Self {
+    match self {
+      Calc::Number(n) if n.is_nan() => Calc::Number(0.0),
+      Calc::Value(v) if is_nan(&*v) => {
+        if let Some(zero) = v.try_op(&*v, |a, _| if a.is_nan() { 0.0 } else { a }) {
+          Calc::Value(Box::new(zero))
+        } else {
+          Calc::Value(v)
+        }
+      }
+      other => other,
+    }
+  }
+}
+
+fn is_nan<T: TrySign>(v: &T) -> bool {
+  v.try_sign().is_some_and(f32::is_nan)
 }
 
 /// A leaf in the arguments of `atan2()`, which can be of any of these types as long as both arguments
@@ -992,6 +1173,16 @@ impl std::ops::Mul<f32> for Atan2Arg {
 impl AddInternal for Atan2Arg {
   fn add(self, other: Self) -> Self {
     match_same_type!(self, other, |a, b, wrap| wrap(AddInternal::add(a, b)), Atan2Arg::Mixed)
+  }
+
+  fn is_compatible_with(&self, other: &Self) -> bool {
+    matches!(
+      (self, other),
+      (Atan2Arg::Length(_), Atan2Arg::Length(_))
+        | (Atan2Arg::Percentage(_), Atan2Arg::Percentage(_))
+        | (Atan2Arg::Angle(_), Atan2Arg::Angle(_))
+        | (Atan2Arg::Time(_), Atan2Arg::Time(_))
+    )
   }
 }
 
@@ -1154,7 +1345,7 @@ impl<V: ToCss + std::ops::Mul<f32, Output = V> + TrySign + Clone + std::fmt::Deb
         a.to_css(dest)?;
         // Whitespace is always required.
         let b = &**b;
-        if b.is_sign_negative() {
+        if !is_nan(b) && b.is_sign_negative() {
           dest.write_str(" - ")?;
           let b = b.clone() * -1.0;
           b.to_css(dest)

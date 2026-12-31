@@ -155,6 +155,10 @@ pub(crate) mod private {
 
   pub trait AddInternal {
     fn add(self, other: Self) -> Self;
+
+    fn is_compatible_with(&self, _other: &Self) -> bool {
+      true
+    }
   }
 }
 

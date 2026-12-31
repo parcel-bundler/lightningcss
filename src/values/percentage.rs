@@ -53,6 +53,17 @@ impl ToCss for Percentage {
   where
     W: std::fmt::Write,
   {
+    if self.0.is_nan() {
+      if dest.in_calc {
+        dest.write_str("NaN")?;
+        dest.delim('*', true)?;
+        return dest.write_str("1%");
+      } else {
+        dest.write_str("calc(NaN")?;
+        dest.delim('*', true)?;
+        return dest.write_str("1%)");
+      }
+    }
     use cssparser::ToCss;
     let v = self.0 * 100.0;
     let int_value = if (v).fract() == 0.0 { Some(v as i32) } else { None };
