@@ -33933,4 +33933,108 @@ mod tests {
       },
     );
   }
+
+  /// `merge_style_rules` collapses four longhands into a `border-radius`
+  /// shorthand; a later duplicate of the post-merge content must dedup.
+  /// The pattern from #1235 is repeated with distinct selectors because a
+  /// single copy only fails without the fix on most runs, not all of them.
+  /// Each copy uses its own radius so that copies don't merge into each other.
+  #[test]
+  fn test_dedup_finds_duplicate_after_merge_collapses_longhands() {
+    let mut source = String::new();
+    let mut expected = String::new();
+    for i in 0..100 {
+      let r = i + 1;
+      source.push_str(&format!(
+        ".a{i} {{ border-top-left-radius: {r}px }} \
+         .a{i} {{ border-top-right-radius: {r}px }} \
+         .a{i} {{ border-bottom-left-radius: {r}px }} \
+         .a{i} {{ border-bottom-right-radius: {r}px }} \
+         .x{i} {{ color: red }} \
+         .a{i} {{ border-radius: {r}px }} "
+      ));
+      expected.push_str(&format!(".x{i}{{color:red}}.a{i}{{border-radius:{r}px}}"));
+    }
+    minify_test(&source, &expected);
+  }
+
+  /// A later rule matching only an earlier rule's *pre-merge* content must
+  /// not remove a rule whose declarations were extended by a `sel_eq` merge.
+  #[test]
+  fn test_dedup_after_merge_preserves_merged_declarations() {
+    minify_test(
+      ".a { color: red } .a { background: blue } .b { background: blue } .a { color: red }",
+      ".a{color:red;background:#00f}.b{background:#00f}.a{color:red}",
+    );
+  }
+
+  /// The same after the cascade loop (decl_eq + sel_eq + `rules.pop()`)
+  /// merges into an earlier rule: a later duplicate of the fully cascaded
+  /// content must dedup.
+  #[test]
+  fn test_dedup_finds_duplicate_after_cascading_merge() {
+    minify_test(
+      ".d { border-top-left-radius: 16px } \
+       .e { border-top-left-radius: 16px } \
+       .d { border-top-right-radius: 16px } \
+       .e { border-top-right-radius: 16px } \
+       .d { border-bottom-left-radius: 16px } \
+       .e { border-bottom-left-radius: 16px } \
+       .d { border-bottom-right-radius: 16px } \
+       .e { border-bottom-right-radius: 16px } \
+       .x { color: red } \
+       .d, .e { border-radius: 16px }",
+      ".x{color:red}.d,.e{border-radius:16px}",
+    );
+  }
+
+  /// A rule popped by the cascade loop must not stay in the dedup index,
+  /// otherwise a later rule matching the popped rule's pre-pop content
+  /// would dedup against an orphaned entry.
+  #[test]
+  fn test_cascade_pop_clears_orphaned_style_rules_entry() {
+    minify_test(
+      ".d { border-top-left-radius: 16px } \
+       .e { border-top-left-radius: 16px } \
+       .d { border-top-right-radius: 16px } \
+       .e { border-top-right-radius: 16px } \
+       .foo { padding: 5px } \
+       .d, .e { border-top-right-radius: 16px }",
+      ".d,.e{border-top-left-radius:16px;border-top-right-radius:16px}.foo{padding:5px}.d,.e{border-top-right-radius:16px}",
+    );
+  }
+
+  /// The cascade loop merges `.d, .e { border-top-right-radius }` into the
+  /// previous rule and pops it. The next rule lands at the same index with the
+  /// selectors and properties the popped rule had when it was indexed. A dedup
+  /// entry left behind for the popped rule would point at the new rule, which
+  /// would then be removed as a duplicate of itself, losing `.d`'s 8px radius.
+  /// Fails deterministically without the fix.
+  #[test]
+  fn test_dedup_does_not_remove_rule_pushed_at_popped_index() {
+    minify_test(
+      ".d { border-top-left-radius: 16px } \
+       .e { border-top-left-radius: 16px } \
+       .d { border-top-right-radius: 16px } \
+       .e { border-top-right-radius: 16px } \
+       .d { border-top-right-radius: 8px }",
+      ".d,.e{border-top-left-radius:16px;border-top-right-radius:16px}.d{border-top-right-radius:8px}",
+    );
+  }
+
+  /// Merging `.a { border-radius }` into the second `.a` rule makes it an exact
+  /// copy of the first one. The last rule overrides both, so both copies must be
+  /// removed, whatever order the dedup index happens to hold them in.
+  #[test]
+  fn test_dedup_removes_every_earlier_duplicate() {
+    minify_test(
+      ".a { border-radius: 16px } \
+       .x { color: red } \
+       .a { border-bottom-left-radius: 8px } \
+       .a { border-radius: 16px } \
+       .y { color: blue } \
+       .a { border-radius: 16px }",
+      ".x{color:red}.y{color:#00f}.a{border-radius:16px}",
+    );
+  }
 }
