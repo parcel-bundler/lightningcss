@@ -378,6 +378,14 @@ fn test_set() {
   set_test("color: red", "color", "green", false, "color: green");
   set_test("color: red !important", "color", "green", false, "color: green");
   set_test("color: red", "color", "green", true, "color: green !important");
+  for (value, expected) in [
+    ("inside", "list-style: outside inside"),
+    ("OutSide", "list-style: outside OutSide"),
+    ("stars", "list-style: stars"),
+    ("\"inside\"", "list-style: \"inside\""),
+  ] {
+    set_test("list-style: disc", "list-style-type", value, false, expected);
+  }
   set_test("margin: 5px", "margin", "10px", false, "margin: 10px");
   set_test("margin: 5px", "margin-top", "8px", false, "margin: 8px 5px 5px");
   set_test(

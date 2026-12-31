@@ -417,7 +417,13 @@ impl<'i> ToCss for ListStyle<'i> {
     W: std::fmt::Write,
   {
     let mut needs_space = false;
-    if self.position != ListStylePosition::default() {
+    // A position keyword is only parsed as a counter style once the position is set.
+    let ambiguous_name = matches!(
+      &self.list_style_type,
+      ListStyleType::CounterStyle(CounterStyle::Name(name))
+        if name.eq_ignore_ascii_case("inside") || name.eq_ignore_ascii_case("outside")
+    );
+    if self.position != ListStylePosition::default() || ambiguous_name {
       self.position.to_css(dest)?;
       needs_space = true;
     }
