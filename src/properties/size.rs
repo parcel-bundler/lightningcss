@@ -138,9 +138,9 @@ impl IsCompatible for Size {
     use Size::*;
     match self {
       LengthPercentage(l) => l.is_compatible(browsers),
-      MinContent(..) => Feature::MinContentSize.is_compatible(browsers),
-      MaxContent(..) => Feature::MaxContentSize.is_compatible(browsers),
-      FitContent(..) => Feature::FitContentSize.is_compatible(browsers),
+      MinContent(vp) => *vp == VendorPrefix::None && Feature::MinContentSize.is_compatible(browsers),
+      MaxContent(vp) => *vp == VendorPrefix::None && Feature::MaxContentSize.is_compatible(browsers),
+      FitContent(vp) => *vp == VendorPrefix::None && Feature::FitContentSize.is_compatible(browsers),
       FitContentFunction(l) => {
         Feature::FitContentFunctionSize.is_compatible(browsers) && l.is_compatible(browsers)
       }
@@ -271,9 +271,9 @@ impl IsCompatible for MaxSize {
     use MaxSize::*;
     match self {
       LengthPercentage(l) => l.is_compatible(browsers),
-      MinContent(..) => Feature::MinContentSize.is_compatible(browsers),
-      MaxContent(..) => Feature::MaxContentSize.is_compatible(browsers),
-      FitContent(..) => Feature::FitContentSize.is_compatible(browsers),
+      MinContent(vp) => *vp == VendorPrefix::None && Feature::MinContentSize.is_compatible(browsers),
+      MaxContent(vp) => *vp == VendorPrefix::None && Feature::MaxContentSize.is_compatible(browsers),
+      FitContent(vp) => *vp == VendorPrefix::None && Feature::FitContentSize.is_compatible(browsers),
       FitContentFunction(l) => {
         Feature::FitContentFunctionSize.is_compatible(browsers) && l.is_compatible(browsers)
       }
