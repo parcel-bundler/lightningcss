@@ -665,7 +665,41 @@ impl<'i> ToCss for Animation<'i> {
     W: std::fmt::Write,
   {
     match &self.name {
-      AnimationName::None => {}
+      AnimationName::None => {
+        // A nameless shorthand still sets the other longhands, and another
+        // rule may supply the name, so non-default values must be kept.
+        // Omitting the name is fine: it defaults to `none`.
+        let mut needs_space = false;
+        macro_rules! component {
+          ($cond: expr, $value: expr) => {
+            if $cond {
+              if needs_space {
+                dest.write_char(' ')?;
+              }
+              $value.to_css(dest)?;
+              needs_space = true;
+            }
+          };
+        }
+        component!(!self.duration.is_zero() || !self.delay.is_zero(), self.duration);
+        component!(!self.timing_function.is_ease(), self.timing_function);
+        component!(!self.delay.is_zero(), self.delay);
+        component!(
+          self.iteration_count != AnimationIterationCount::default(),
+          self.iteration_count
+        );
+        component!(self.direction != AnimationDirection::default(), self.direction);
+        component!(self.fill_mode != AnimationFillMode::default(), self.fill_mode);
+        component!(self.play_state != AnimationPlayState::default(), self.play_state);
+
+        if needs_space {
+          if self.timeline != AnimationTimeline::default() {
+            dest.write_char(' ')?;
+            self.timeline.to_css(dest)?;
+          }
+          return Ok(());
+        }
+      }
       AnimationName::Ident(CustomIdent(name)) | AnimationName::String(CSSString(name)) => {
         if !self.duration.is_zero() || !self.delay.is_zero() {
           self.duration.to_css(dest)?;
@@ -710,7 +744,7 @@ impl<'i> ToCss for Animation<'i> {
     // Chrome does not yet support strings, however.
     self.name.to_css(dest)?;
 
-    if self.name != AnimationName::None && self.timeline != AnimationTimeline::default() {
+    if self.timeline != AnimationTimeline::default() {
       dest.write_char(' ')?;
       self.timeline.to_css(dest)?;
     }
