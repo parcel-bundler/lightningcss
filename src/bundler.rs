@@ -315,6 +315,7 @@ where
       .collect();
 
     let mut stylesheet = StyleSheet::new(sources, CssRuleList(rules), self.options.clone());
+    stylesheet.is_bundled = true;
 
     stylesheet.source_map_urls = self
       .stylesheets
@@ -460,10 +461,9 @@ where
     };
 
     if let Some(source_map) = &self.source_map {
-      // Only add source if we don't have an input source map.
+      // Only add source if we don't have a valid inline source map.
       // If we do, this will be handled by the printer when remapping locations.
-      let sm = stylesheet.source_map_url(0);
-      if sm.is_none() || !sm.unwrap().starts_with("data") {
+      if stylesheet.source_map(0).is_none() {
         let mut source_map = source_map.lock().unwrap();
         let source_index = source_map.add_source(filename);
         let _ = source_map.set_source_content(source_index as usize, code);

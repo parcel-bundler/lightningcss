@@ -89,6 +89,10 @@ pub struct StyleSheet<'i, T = DefaultAtRule> {
   pub sources: Vec<String>,
   /// The source map URL extracted from the original style sheet.
   pub source_map_urls: Vec<Option<String>>,
+  /// Whether this style sheet was produced by `Bundler`.
+  #[cfg(feature = "sourcemap")]
+  #[cfg_attr(feature = "serde", serde(skip))]
+  pub(crate) is_bundled: bool,
   /// The license comments that appeared at the start of the file.
   pub license_comments: Vec<CowArcStr<'i>>,
   /// A list of content hashes for all source files included within the style sheet.
@@ -144,6 +148,8 @@ where
     StyleSheet {
       sources,
       source_map_urls: Vec::new(),
+      #[cfg(feature = "sourcemap")]
+      is_bundled: false,
       license_comments: Vec::new(),
       content_hashes: None,
       rules,
@@ -212,6 +218,8 @@ where
     Ok(StyleSheet {
       sources: vec![options.filename.clone()],
       source_map_urls: vec![parser.current_source_map_url().map(|s| s.to_owned())],
+      #[cfg(feature = "sourcemap")]
+      is_bundled: false,
       content_hashes,
       rules,
       license_comments,
@@ -288,7 +296,21 @@ where
     }
 
     #[cfg(feature = "sourcemap")]
-    if printer.source_map.is_some() {
+    if let Some(source_map) = &printer.source_map {
+      if self.is_bundled {
+        let mut source_indices = HashMap::with_capacity(source_map.get_sources().len());
+        for (index, source) in source_map.get_sources().iter().enumerate() {
+          source_indices.entry(source.as_str()).or_insert(index as u32);
+        }
+        printer.source_map_source_indices = self
+          .sources
+          .iter()
+          .map(|source| {
+            let normalized = parcel_sourcemap::utils::make_relative_path(&source_map.project_root, source);
+            source_indices.get(normalized.as_str()).copied()
+          })
+          .collect();
+      }
       printer.source_maps = self.sources.iter().enumerate().map(|(i, _)| self.source_map(i)).collect();
     }
 
