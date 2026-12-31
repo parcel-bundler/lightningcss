@@ -583,6 +583,106 @@ impl IsCompatible for FontVariantCaps {
   }
 }
 
+enum_property! {
+  /// A value for the [font-kerning](https://www.w3.org/TR/css-fonts-4/#font-kerning-prop) property.
+  #[derive(Eq)]
+  pub enum FontKerning {
+    /// Specifies that kerning is applied at the discretion of the user agent.
+    Auto,
+    /// Specifies that font kerning is applied.
+    Normal,
+    /// Specifies that font kerning is not applied.
+    None,
+  }
+}
+
+impl Default for FontKerning {
+  fn default() -> FontKerning {
+    FontKerning::Auto
+  }
+}
+
+impl IsCompatible for FontKerning {
+  fn is_compatible(&self, _browsers: crate::targets::Browsers) -> bool {
+    true
+  }
+}
+
+enum_property! {
+  /// A value for the [font-optical-sizing](https://www.w3.org/TR/css-fonts-4/#font-optical-sizing-def) property.
+  #[derive(Eq)]
+  pub enum FontOpticalSizing {
+    /// The user agent may modify the shape of glyphs based on the pixel size.
+    Auto,
+    /// The user agent must not modify the shape of glyphs for optical sizing.
+    None,
+  }
+}
+
+impl Default for FontOpticalSizing {
+  fn default() -> FontOpticalSizing {
+    FontOpticalSizing::Auto
+  }
+}
+
+impl IsCompatible for FontOpticalSizing {
+  fn is_compatible(&self, _browsers: crate::targets::Browsers) -> bool {
+    true
+  }
+}
+
+enum_property! {
+  /// A value for the [font-variant-position](https://www.w3.org/TR/css-fonts-4/#font-variant-position-prop) property.
+  #[derive(Eq)]
+  pub enum FontVariantPosition {
+    /// Neither subscript nor superscript variants are enabled.
+    Normal,
+    /// Enables display of subscript variants.
+    Sub,
+    /// Enables display of superscript variants.
+    Super,
+  }
+}
+
+impl Default for FontVariantPosition {
+  fn default() -> FontVariantPosition {
+    FontVariantPosition::Normal
+  }
+}
+
+impl IsCompatible for FontVariantPosition {
+  fn is_compatible(&self, _browsers: crate::targets::Browsers) -> bool {
+    true
+  }
+}
+
+enum_property! {
+  /// A value for the [font-variant-emoji](https://www.w3.org/TR/css-fonts-4/#font-variant-emoji-prop) property.
+  #[derive(Eq)]
+  pub enum FontVariantEmoji {
+    /// Allows the browser to choose how to render emoji code points.
+    Normal,
+    /// Renders emoji code points as if followed by a text presentation selector (U+FE0E).
+    Text,
+    /// Renders emoji code points as if followed by an emoji presentation selector (U+FE0F).
+    Emoji,
+    /// Renders emoji code points according to their default Unicode presentation.
+    Unicode,
+  }
+}
+
+impl Default for FontVariantEmoji {
+  fn default() -> FontVariantEmoji {
+    FontVariantEmoji::Normal
+  }
+}
+
+impl IsCompatible for FontVariantEmoji {
+  fn is_compatible(&self, _browsers: crate::targets::Browsers) -> bool {
+    true
+  }
+}
+
 /// A value for the [line-height](https://www.w3.org/TR/2020/WD-css-inline-3-20200827/#propdef-line-height) property.
 #[derive(Debug, Clone, PartialEq, Parse, ToCss)]
 #[cfg_attr(feature = "visitor", derive(Visit))]
@@ -802,7 +902,7 @@ impl<'i> ToCss for Font<'i> {
 
 property_bitflags! {
   #[derive(Default, Debug)]
-  struct FontProperty: u8 {
+  struct FontProperty: u16 {
     const FontFamily = 1 << 0;
     const FontSize = 1 << 1;
     const FontStyle = 1 << 2;
@@ -810,7 +910,21 @@ property_bitflags! {
     const FontStretch = 1 << 4;
     const LineHeight = 1 << 5;
     const FontVariantCaps = 1 << 6;
-    const Font = Self::FontFamily.bits() | Self::FontSize.bits() | Self::FontStyle.bits() | Self::FontWeight.bits() | Self::FontStretch.bits() | Self::LineHeight.bits() | Self::FontVariantCaps.bits();
+    const FontKerning = 1 << 7;
+    const FontOpticalSizing = 1 << 8;
+    const FontVariantPosition = 1 << 9;
+    const FontVariantEmoji = 1 << 10;
+    const Font = Self::FontFamily.bits()
+      | Self::FontSize.bits()
+      | Self::FontStyle.bits()
+      | Self::FontWeight.bits()
+      | Self::FontStretch.bits()
+      | Self::LineHeight.bits()
+      | Self::FontVariantCaps.bits()
+      | Self::FontKerning.bits()
+      | Self::FontOpticalSizing.bits()
+      | Self::FontVariantPosition.bits()
+      | Self::FontVariantEmoji.bits();
   }
 }
 
@@ -823,6 +937,10 @@ pub(crate) struct FontHandler<'i> {
   stretch: Option<FontStretch>,
   line_height: Option<LineHeight>,
   variant_caps: Option<FontVariantCaps>,
+  kerning: Option<FontKerning>,
+  optical_sizing: Option<FontOpticalSizing>,
+  variant_position: Option<FontVariantPosition>,
+  variant_emoji: Option<FontVariantEmoji>,
   flushed_properties: FontProperty,
   has_any: bool,
 }
@@ -859,6 +977,10 @@ impl<'i> PropertyHandler<'i> for FontHandler<'i> {
       FontWeight(val) => property!(weight, val),
       FontStretch(val) => property!(stretch, val),
       FontVariantCaps(val) => property!(variant_caps, val),
+      FontKerning(val) => property!(kerning, val),
+      FontOpticalSizing(val) => property!(optical_sizing, val),
+      FontVariantPosition(val) => property!(variant_position, val),
+      FontVariantEmoji(val) => property!(variant_emoji, val),
       LineHeight(val) => property!(line_height, val),
       Font(val) => {
         flush!(family, &val.family);
@@ -875,6 +997,10 @@ impl<'i> PropertyHandler<'i> for FontHandler<'i> {
         self.stretch = Some(val.stretch.clone());
         self.line_height = Some(val.line_height.clone());
         self.variant_caps = Some(val.variant_caps.clone());
+        self.kerning = None;
+        self.optical_sizing = None;
+        self.variant_position = None;
+        self.variant_emoji = None;
         self.has_any = true;
         // TODO: reset other properties
       }
@@ -886,7 +1012,7 @@ impl<'i> PropertyHandler<'i> for FontHandler<'i> {
         dest.push(property.clone());
       }
       Custom(val) if is_longhand_font_property(&val.name) => {
-        // ensure font-variant, font-kerning, etc. aren't reordered in front of the font shorthand
+        // ensure untyped font-* properties (e.g. font-variant, font-feature-settings) aren't reordered in front of the font shorthand
         if self.has_any {
           self.flush(dest, context);
         }
@@ -929,6 +1055,10 @@ impl<'i> FontHandler<'i> {
     let stretch = std::mem::take(&mut self.stretch);
     let line_height = std::mem::take(&mut self.line_height);
     let variant_caps = std::mem::take(&mut self.variant_caps);
+    let kerning = std::mem::take(&mut self.kerning);
+    let optical_sizing = std::mem::take(&mut self.optical_sizing);
+    let variant_position = std::mem::take(&mut self.variant_position);
+    let variant_emoji = std::mem::take(&mut self.variant_emoji);
 
     if let Some(family) = &mut family {
       if family
@@ -977,7 +1107,33 @@ impl<'i> FontHandler<'i> {
       // The `font` property only accepts CSS 2.1 values for font-variant caps.
       // If we have a CSS 3+ value, we need to add a separate property.
       if !caps.is_css2() {
-        push!(FontVariantCaps, variant_caps.unwrap());
+        push!(FontVariantCaps, caps);
+      }
+
+      // The `font` shorthand resets these properties to their initial values, so only
+      // emit them after `font` when set to a non-default value.
+      if let Some(val) = kerning {
+        if val != FontKerning::default() {
+          push!(FontKerning, val);
+        }
+      }
+
+      if let Some(val) = optical_sizing {
+        if val != FontOpticalSizing::default() {
+          push!(FontOpticalSizing, val);
+        }
+      }
+
+      if let Some(val) = variant_position {
+        if val != FontVariantPosition::default() {
+          push!(FontVariantPosition, val);
+        }
+      }
+
+      if let Some(val) = variant_emoji {
+        if val != FontVariantEmoji::default() {
+          push!(FontVariantEmoji, val);
+        }
       }
     } else {
       if let Some(val) = family {
@@ -1006,6 +1162,22 @@ impl<'i> FontHandler<'i> {
 
       if let Some(val) = line_height {
         push!(LineHeight, val);
+      }
+
+      if let Some(val) = kerning {
+        push!(FontKerning, val);
+      }
+
+      if let Some(val) = optical_sizing {
+        push!(FontOpticalSizing, val);
+      }
+
+      if let Some(val) = variant_position {
+        push!(FontVariantPosition, val);
+      }
+
+      if let Some(val) = variant_emoji {
+        push!(FontVariantEmoji, val);
       }
     }
   }
@@ -1067,6 +1239,10 @@ fn is_font_property(property_id: &PropertyId) -> bool {
     | PropertyId::FontWeight
     | PropertyId::FontStretch
     | PropertyId::FontVariantCaps
+    | PropertyId::FontKerning
+    | PropertyId::FontOpticalSizing
+    | PropertyId::FontVariantPosition
+    | PropertyId::FontVariantEmoji
     | PropertyId::LineHeight
     | PropertyId::Font => true,
     _ => false,
