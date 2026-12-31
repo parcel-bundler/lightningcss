@@ -606,7 +606,7 @@ impl<'i> DeclarationHandler<'i> {
       || self.color_scheme.handle_property(property, &mut self.decls, context)
       || self.fallback.handle_property(property, &mut self.decls, context)
       || self.prefix.handle_property(property, &mut self.decls, context)
-      || self.handle_all(property)
+      || self.handle_all(property, context)
       || self.handle_custom_property(property, context)
   }
 
@@ -642,7 +642,7 @@ impl<'i> DeclarationHandler<'i> {
     false
   }
 
-  fn handle_all(&mut self, property: &Property<'i>) -> bool {
+  fn handle_all(&mut self, property: &Property<'i>, context: &mut PropertyHandlerContext<'i, '_>) -> bool {
     // The `all` property resets all properies except `unicode-bidi`, `direction`, and custom properties.
     // https://drafts.csswg.org/css-cascade-5/#all-shorthand
     // Their declarations are kept in source order, so an unparsed value (e.g. `var()`) stays after
@@ -684,6 +684,24 @@ impl<'i> DeclarationHandler<'i> {
           handler.decls.push(self.decls[index].clone());
         }
         handler.decls.push(Property::All(keyword.clone()));
+        *self = handler;
+        true
+      }
+      Property::Unparsed(UnparsedProperty {
+        property_id: PropertyId::All,
+        ..
+      }) => {
+        // The value isn't known (e.g. `var()`), so keep the earlier declarations, but write them out
+        // first so that they stay before `all`. The properties that `all` doesn't reset carry over.
+        let mut handler = DeclarationHandler {
+          unicode_bidi: std::mem::take(&mut self.unicode_bidi),
+          direction: std::mem::take(&mut self.direction),
+          custom_properties: std::mem::take(&mut self.custom_properties),
+          ..Default::default()
+        };
+        self.finalize(context);
+        handler.decls = std::mem::take(&mut self.decls);
+        handler.decls.push(property.clone());
         *self = handler;
         true
       }

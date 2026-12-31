@@ -33754,6 +33754,23 @@ mod tests {
       ".foo {--bar:currentcolor; --foo:1.1em; all:unset}",
       ".foo{--bar:currentcolor;--foo:1.1em;all:unset}",
     );
+    minify_test(".foo { all: var(--foo) }", ".foo{all:var(--foo)}");
+    minify_test(
+      ".foo { all: var(--foo, revert-layer) !important }",
+      ".foo{all:var(--foo,revert-layer)!important}",
+    );
+    minify_test(
+      ".foo { color: red; margin: 1px; all: var(--foo); padding: 2px }",
+      ".foo{color:red;margin:1px;all:var(--foo);padding:2px}",
+    );
+    minify_test(
+      ".foo { direction: rtl; all: var(--foo); all: unset }",
+      ".foo{all:unset;direction:rtl}",
+    );
+    minify_test(
+      ".foo { --bar: 1; all: var(--foo); --bar: 2 }",
+      ".foo{--bar:2;all:var(--foo)}",
+    );
   }
 
   #[test]

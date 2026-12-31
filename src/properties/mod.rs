@@ -711,7 +711,13 @@ macro_rules! define_properties {
               }
             },
           )+
-          PropertyId::All => return Ok(Property::All(CSSWideKeyword::parse(input)?)),
+          PropertyId::All => {
+            if let Ok(keyword) = CSSWideKeyword::parse(input) {
+              if input.expect_exhausted().is_ok() {
+                return Ok(Property::All(keyword))
+              }
+            }
+          },
           PropertyId::Custom(name) => return Ok(Property::Custom(CustomProperty::parse(name, input, options)?)),
           _ => {}
         };
