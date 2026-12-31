@@ -12205,6 +12205,277 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    // Issue #1318: splitting an incompatible selector from a selector list must not lose
+    // the incompatible branch when the compatible branch merges into the preceding rule.
+    let issue_1318 = r#"
+      .card {
+        &:hover {
+          --a: 1;
+        }
+
+        &:hover,
+        &:open:not([x]) {
+          --b: 2;
+        }
+      }
+    "#;
+    test(
+      issue_1318,
+      indoc! {r#"
+        .card {
+          &:hover {
+            --a: 1;
+          }
+
+          &:hover, &:open:not([x]) {
+            --b: 2;
+          }
+        }
+      "#},
+    );
+    prefix_test(
+      issue_1318,
+      indoc! {r#"
+        .card {
+          &:hover {
+            --a: 1;
+            --b: 2;
+          }
+
+          &:open:not([x]) {
+            --b: 2;
+          }
+        }
+      "#},
+      Browsers::default(),
+    );
+    minify_test_with_options_and_browsers(
+      issue_1318,
+      ".card{&:hover{--a:1;--b:2}&:open:not([x]){--b:2}}",
+      ParserOptions::default(),
+      Some(Browsers::default()),
+    );
+    prefix_test(
+      issue_1318,
+      indoc! {r#"
+        .card:hover {
+          --a: 1;
+          --b: 2;
+        }
+
+        .card:open:not([x]) {
+          --b: 2;
+        }
+      "#},
+      Browsers {
+        chrome: Some(111 << 16),
+        ..Browsers::default()
+      },
+    );
+    minify_test_with_options_and_browsers(
+      issue_1318,
+      ".card:hover{--a:1;--b:2}.card:open:not([x]){--b:2}",
+      ParserOptions::default(),
+      Some(Browsers {
+        chrome: Some(111 << 16),
+        ..Browsers::default()
+      }),
+    );
+
+    for (selector, expected_selector) in [
+      ("&:popover-open:not([x])", "&:popover-open:not([x])"),
+      ("&:foobar:not([x])", "&:foobar:not([x])"),
+      ("&:open:is([x])", "&:open[x]"),
+      ("&:open:is([x], [y])", "&:open:is([x], [y])"),
+      ("&:open.active:where([x])", "&:open.active:where([x])"),
+      ("&:open.active:has([x])", "&:open.active:has([x])"),
+    ] {
+      let input = format!(".card {{ &:hover {{ --a: 1; }} &:hover, {selector} {{ --b: 2; }} }}");
+      prefix_test(
+        &input,
+        &format!(
+          ".card {{\n  &:hover {{\n    --a: 1;\n    --b: 2;\n  }}\n\n  {expected_selector} {{\n    --b: 2;\n  }}\n}}\n"
+        ),
+        Browsers::default(),
+      );
+    }
+
+    // Selectors matching &:hover specificity wrap in :is() when supported, and split cleanly otherwise.
+    for selector in ["&:open:where([x])", "&:open:has(:where([x]))"] {
+      let input = format!(".card {{ &:hover {{ --a: 1; }} &:hover, {selector} {{ --b: 2; }} }}");
+      prefix_test(
+        &input,
+        &format!(
+          ".card {{\n  &:hover {{\n    --a: 1;\n  }}\n\n  :is(&:hover, {selector}) {{\n    --b: 2;\n  }}\n}}\n"
+        ),
+        Browsers::default(),
+      );
+      let flat_selector = selector.strip_prefix('&').unwrap();
+      prefix_test(
+        &input,
+        &format!(
+          ".card:hover {{\n  --a: 1;\n}}\n\n.card:hover {{\n  --b: 2;\n}}\n\n.card{flat_selector} {{\n  --b: 2;\n}}\n"
+        ),
+        Browsers {
+          chrome: Some(80 << 16),
+          ..Browsers::default()
+        },
+      );
+    }
+
+    // Bare &:open (same specificity as &:hover) and compatible &:checked:not([x]) continue to work.
+    prefix_test(
+      r#"
+      .card {
+        &:hover {
+          --a: 1;
+        }
+
+        &:hover,
+        &:open {
+          --b: 2;
+        }
+      }
+      "#,
+      indoc! {r#"
+        .card {
+          &:hover {
+            --a: 1;
+          }
+
+          :is(&:hover, &:open) {
+            --b: 2;
+          }
+        }
+      "#},
+      Browsers::default(),
+    );
+    prefix_test(
+      r#"
+      .card {
+        &:hover {
+          --a: 1;
+        }
+
+        &:hover,
+        &:checked:not([x]) {
+          --b: 2;
+        }
+      }
+      "#,
+      indoc! {r#"
+        .card {
+          &:hover {
+            --a: 1;
+          }
+
+          &:hover, &:checked:not([x]) {
+            --b: 2;
+          }
+        }
+      "#},
+      Browsers::default(),
+    );
+
+    // Non-nested rules and multiple incompatible selectors also preserve all split branches.
+    prefix_test(
+      r#"
+      :hover {
+        color: red;
+      }
+
+      :hover,
+      :focus-visible,
+      :foobar:not([x]) {
+        background: green;
+      }
+      "#,
+      indoc! {r#"
+        :hover {
+          color: red;
+          background: green;
+        }
+
+        :focus-visible {
+          background: green;
+        }
+
+        :foobar:not([x]) {
+          background: green;
+        }
+      "#},
+      Browsers {
+        safari: Some(13 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    // Merging selectors with identical declarations must still emit logical/supports rules for the merged selector.
+    prefix_test(
+      r#"
+      .a {
+        color: red;
+      }
+
+      .b {
+        color: red;
+        margin-inline-start: 10px;
+      }
+      "#,
+      indoc! {r#"
+        .a, .b {
+          color: red;
+        }
+
+        .b:not(:lang(ae, ar, arc, bcc, bqi, ckb, dv, fa, glk, he, ku, mzn, nqo, pnb, ps, sd, ug, ur, yi)) {
+          margin-left: 10px;
+        }
+
+        .b:lang(ae, ar, arc, bcc, bqi, ckb, dv, fa, glk, he, ku, mzn, nqo, pnb, ps, sd, ug, ur, yi) {
+          margin-right: 10px;
+        }
+      "#},
+      Browsers {
+        safari: Some(11 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    // When every selector in a list is incompatible, do not emit empty-selector @supports rules.
+    prefix_test(
+      r#"
+      :open,
+      :open:not([x]) {
+        box-shadow: var(--foo) 12px lab(40% 56.6 39);
+      }
+      "#,
+      indoc! {r#"
+        :open {
+          box-shadow: var(--foo) 12px #b32323;
+        }
+
+        @supports (color: lab(0% 0 0)) {
+          :open {
+            box-shadow: var(--foo) 12px lab(40% 56.6 39);
+          }
+        }
+
+        :open:not([x]) {
+          box-shadow: var(--foo) 12px #b32323;
+        }
+
+        @supports (color: lab(0% 0 0)) {
+          :open:not([x]) {
+            box-shadow: var(--foo) 12px lab(40% 56.6 39);
+          }
+        }
+      "#},
+      Browsers {
+        chrome: Some(90 << 16),
+        ..Browsers::default()
+      },
+    );
   }
 
   #[test]
