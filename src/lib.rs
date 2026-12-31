@@ -19543,6 +19543,44 @@ mod tests {
     );
 
     prefix_test(
+      r#"
+      .foo {
+        appearance: none;
+        -webkit-appearance: textfield;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        appearance: none;
+        -webkit-appearance: textfield;
+      }
+    "#},
+      Browsers {
+        safari: Some(15 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      r#"
+      .foo {
+        user-select: all;
+        -webkit-user-select: none;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        user-select: all;
+        -webkit-user-select: none;
+      }
+    "#},
+      Browsers {
+        safari: Some(15 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
       ".foo { caret-color: lch(50.998% 135.363 338) }",
       indoc! { r#"
         .foo {
@@ -30553,6 +30591,292 @@ mod tests {
       "#},
       Browsers {
         safari: Some(16 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px);
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+      }
+      "#},
+      Browsers {
+        chrome: Some(87 << 16),
+        safari: Some(14 << 16),
+        firefox: Some(78 << 16),
+        edge: Some(88 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px);
+      }
+      "#},
+      Browsers {
+        chrome: Some(120 << 16),
+        safari: Some(18 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px);
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      "#},
+      Browsers {
+        chrome: Some(87 << 16),
+        safari: Some(14 << 16),
+        firefox: Some(78 << 16),
+        edge: Some(88 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: blur(20px) !important;
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: drop-shadow(0 0 2px #b32323);
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+        -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        -webkit-backdrop-filter: drop-shadow(0 0 2px #b32323);
+        backdrop-filter: drop-shadow(0 0 2px #b32323);
+        -webkit-backdrop-filter: drop-shadow(0 0 2px color(display-p3 .643308 .192455 .167712));
+        backdrop-filter: drop-shadow(0 0 2px color(display-p3 .643308 .192455 .167712));
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#},
+      Browsers {
+        chrome: Some(87 << 16),
+        safari: Some(14 << 16),
+        firefox: Some(78 << 16),
+        edge: Some(88 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        -webkit-backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        -webkit-backdrop-filter: drop-shadow(0 0 2px #b32323);
+        backdrop-filter: drop-shadow(0 0 2px #b32323);
+        -webkit-backdrop-filter: drop-shadow(0 0 2px color(display-p3 .643308 .192455 .167712));
+        backdrop-filter: drop-shadow(0 0 2px color(display-p3 .643308 .192455 .167712));
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#},
+      Browsers {
+        chrome: Some(87 << 16),
+        safari: Some(14 << 16),
+        firefox: Some(78 << 16),
+        edge: Some(88 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: drop-shadow(0 0 2px #b32323);
+        backdrop-filter: drop-shadow(0 0 2px lab(40% 56.6 39));
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(1cqw);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        -webkit-backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(1cqw);
+        backdrop-filter: blur(1cqw);
+      }
+      "#},
+      Browsers {
+        safari: Some(14 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        backdrop-filter: drop-shadow(0 0 2px oklch(50% 0.2 30));
+        -webkit-backdrop-filter: drop-shadow(0 0 2px oklch(50% 0.2 30));
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        backdrop-filter: drop-shadow(0 0 2px #ba0d01);
+        backdrop-filter: drop-shadow(0 0 2px lab(40.0416% 62.4616 55.0184));
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        filter: blur(20px);
+        -webkit-filter: blur(20px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        filter: blur(20px);
+      }
+      "#},
+      Browsers {
+        firefox: Some(100 << 16),
+        ..Browsers::default()
+      },
+    );
+    prefix_test(
+      r#"
+      .g {
+        filter: blur(20px);
+        -webkit-filter: blur(10px);
+      }
+      "#,
+      indoc! {r#"
+      .g {
+        filter: blur(20px);
+        -webkit-filter: blur(10px);
+      }
+      "#},
+      Browsers {
+        chrome: Some(20 << 16),
         ..Browsers::default()
       },
     );
