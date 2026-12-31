@@ -4085,4 +4085,52 @@ pub mod tests {
     parse("::before:hover").unwrap().0[0].visit(&mut test_visitor);
     assert!(test_visitor.seen.contains(&":hover".into()));
   }
+
+  #[test]
+  fn test_has_specificity() {
+    let spec = |s: &str| {
+      let mut parser_input = ParserInput::new(s);
+      SelectorList::parse(
+        &DummyParser::default(),
+        &mut CssParser::new(&mut parser_input),
+        ParseErrorRecovery::DiscardList,
+        NestingRequirement::None,
+      )
+      .unwrap()
+      .0[0]
+        .specificity()
+    };
+
+    // Simple and compound selectors inside :has()
+    assert_eq!(spec(":has(svg)"), specificity(0, 0, 1));
+    assert_eq!(spec(":has(.foo)"), specificity(0, 1, 0));
+    assert_eq!(spec(":has(#bar)"), specificity(1, 0, 0));
+    assert_eq!(spec(".foo:has(svg)"), specificity(0, 1, 1));
+    assert_eq!(spec(".foo:has(div.bar)"), specificity(0, 2, 1));
+
+    // Relative selectors inside :has() do not count the implicit :scope
+    assert_eq!(spec(":has(> svg)"), specificity(0, 0, 1));
+    assert_eq!(spec(":has(+ .foo)"), specificity(0, 1, 0));
+    assert_eq!(spec(":has(~ #bar)"), specificity(1, 0, 0));
+    assert_eq!(spec(".foo:has(> svg)"), specificity(0, 1, 1));
+    assert_eq!(spec(":has(> *)"), specificity(0, 0, 0));
+    // Explicit :scope counts as a pseudo-class
+    assert_eq!(spec(":has(:scope > svg)"), specificity(0, 1, 1));
+
+    // Selector list takes the maximum specificity
+    assert_eq!(spec(":has(svg, .foo)"), specificity(0, 1, 0));
+    assert_eq!(spec(":has(svg, .foo, #bar)"), specificity(1, 0, 0));
+    assert_eq!(spec(".x:has(div, .a.b, span)"), specificity(0, 3, 0));
+
+    // Multiple :has() accumulate
+    assert_eq!(spec(".x:has(> svg):has(#id)"), specificity(1, 1, 1));
+
+    // Interaction with :where(), :is(), :not(), :nth-child(... of ...)
+    assert_eq!(spec(":where(:has(#bar))"), specificity(0, 0, 0));
+    assert_eq!(spec(":has(:where(#bar))"), specificity(0, 0, 0));
+    assert_eq!(spec(":has(:where(#bar), .foo)"), specificity(0, 1, 0));
+    assert_eq!(spec(":not(:has(> svg))"), specificity(0, 0, 1));
+    assert_eq!(spec(":is(div, :has(.foo))"), specificity(0, 1, 0));
+    assert_eq!(spec("li:nth-child(2 of :has(.foo))"), specificity(0, 2, 1));
+  }
 }
