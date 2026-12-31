@@ -535,22 +535,19 @@ pub struct AnimationRange {
 impl<'i> Parse<'i> for AnimationRange {
   fn parse<'t>(input: &mut Parser<'i, 't>) -> Result<Self, ParseError<'i, ParserError<'i>>> {
     let start = AnimationRangeStart::parse(input)?;
-    let end = input
-      .try_parse(AnimationRangeStart::parse)
-      .map(|r| AnimationRangeEnd(r.0))
-      .unwrap_or_else(|_| {
-        // If <'animation-range-end'> is omitted and <'animation-range-start'> includes a <timeline-range-name> component, then
-        // animation-range-end is set to that same <timeline-range-name> and 100%. Otherwise, any omitted longhand is set to its initial value.
-        match &start.0 {
-          AnimationAttachmentRange::TimelineRange { name, .. } => {
-            AnimationRangeEnd(AnimationAttachmentRange::TimelineRange {
-              name: name.clone(),
-              offset: LengthPercentage::Percentage(Percentage(1.0)),
-            })
-          }
-          _ => AnimationRangeEnd(AnimationAttachmentRange::default()),
+    let end = input.try_parse(AnimationRangeEnd::parse).unwrap_or_else(|_| {
+      // If <'animation-range-end'> is omitted and <'animation-range-start'> includes a <timeline-range-name> component, then
+      // animation-range-end is set to that same <timeline-range-name> and 100%. Otherwise, any omitted longhand is set to its initial value.
+      match &start.0 {
+        AnimationAttachmentRange::TimelineRange { name, .. } => {
+          AnimationRangeEnd(AnimationAttachmentRange::TimelineRange {
+            name: name.clone(),
+            offset: LengthPercentage::Percentage(Percentage(1.0)),
+          })
         }
-      });
+        _ => AnimationRangeEnd(AnimationAttachmentRange::default()),
+      }
+    });
     Ok(AnimationRange { start, end })
   }
 }
