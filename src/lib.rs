@@ -19984,6 +19984,56 @@ mod tests {
   }
 
   #[test]
+  fn test_image_set_no_legacy_gradient_duplicate() {
+    let targets = Browsers {
+      chrome: Some(9 << 16),
+      firefox: Some(80 << 16),
+      safari: Some(8 << 16),
+      ..Browsers::default()
+    };
+
+    prefix_test(
+      r#"
+      .foo {
+        background-image: image-set(url("foo.png") 2x, url(bar.png) 1x);
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        background-image: -webkit-image-set(url("foo.png") 2x, url("bar.png") 1x);
+        background-image: image-set("foo.png" 2x, "bar.png" 1x);
+      }
+    "#},
+      targets,
+    );
+  }
+
+  #[test]
+  fn test_image_set_no_legacy_gradient_duplicate_shorthand() {
+    let targets = Browsers {
+      chrome: Some(9 << 16),
+      firefox: Some(80 << 16),
+      safari: Some(8 << 16),
+      ..Browsers::default()
+    };
+
+    prefix_test(
+      r#"
+      .foo {
+        background: image-set(url("foo.png") 2x, url(bar.png) 1x), url(baz.png);
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        background: -webkit-image-set(url("foo.png") 2x, url("bar.png") 1x), url("baz.png");
+        background: image-set("foo.png" 2x, "bar.png" 1x), url("baz.png");
+      }
+    "#},
+      targets,
+    );
+  }
+
+  #[test]
   fn test_color() {
     minify_test(".foo { color: yellow }", ".foo{color:#ff0}");
     minify_test(".foo { color: rgb(255, 255, 0) }", ".foo{color:#ff0}");
