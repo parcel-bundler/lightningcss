@@ -825,7 +825,13 @@ impl<
         _ => return Err(input.new_custom_error(ParserError::InvalidValue)),
       };
 
-      if to_angle && !rad.is_nan() {
+      if to_angle {
+        // NaN is still an <angle>. Error rather than returning a number of the wrong type.
+        // This will fall back to an unparsed property, leaving the function intact.
+        if rad.is_nan() {
+          return Err(input.new_custom_error(ParserError::InvalidValue));
+        }
+
         if let Ok(v) = V::try_from(Angle::Rad(rad)) {
           return Ok(Calc::Value(Box::new(v)));
         } else {
