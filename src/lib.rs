@@ -9279,6 +9279,18 @@ mod tests {
   }
 
   #[test]
+  fn test_calc_long_sum_parse_time() {
+    // Merging a length into a sum used to clone the rest of the sum at every level.
+    let count = 400;
+    let value = vec!["min(1px, 1em) + 1px"; count].join(" + ");
+    let expected = format!("min(1px,1em) + {}px{}", count, " + min(1px,1em)".repeat(count - 1));
+    minify_test(
+      &format!(".foo {{ width: calc({}) }}", value),
+      &format!(".foo{{width:calc({})}}", expected),
+    );
+  }
+
+  #[test]
   fn test_trig() {
     minify_test(".foo { width: calc(2px * pi); }", ".foo{width:6.28319px}");
     minify_test(".foo { width: calc(2px / pi); }", ".foo{width:.63662px}");
