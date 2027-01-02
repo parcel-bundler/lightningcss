@@ -30808,6 +30808,15 @@ mod tests {
       "#,
       "@scope(#my-component){&{color:#ff0}}",
     );
+    minify_test_with_options_and_browsers(
+      "@scope { & { color: red; } }",
+      "@scope{&{color:red}}",
+      ParserOptions::default(),
+      Some(Browsers {
+        chrome: Some(95 << 16),
+        ..Browsers::default()
+      }),
+    );
     minify_test(
       r#"
       @scope (.parent-scope) {
@@ -30860,7 +30869,7 @@ mod tests {
         }
 
         @scope (.parent > .scope) to (.parent > .scope .limit) {
-          :scope .content {
+          & .content {
             color: #ff0;
           }
         }
