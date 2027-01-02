@@ -10806,6 +10806,26 @@ mod tests {
   fn test_merge_rules() {
     test(
       r#"
+      .boop::-webkit-scrollbar {
+        --display: none;
+      }
+      .boop::-webkit-scrollbar {
+        display: var(--display, revert-layer);
+      }
+    "#,
+      indoc! {r#"
+      .boop::-webkit-scrollbar {
+        --display: none;
+        display: var(--display, revert-layer);
+      }
+    "#},
+    );
+    minify_test(
+      ".boop::-webkit-scrollbar { --display: none } .boop::-webkit-scrollbar { display: var(--display, revert-layer) }",
+      ".boop::-webkit-scrollbar{--display:none;display:var(--display,revert-layer)}",
+    );
+    test(
+      r#"
       .foo {
         color: red;
       }
