@@ -12,6 +12,7 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             binary: lightningcss.exe
+            pgo: true
           - os: windows-latest
             target: aarch64-pc-windows-msvc
             binary: lightningcss.exe
@@ -35,12 +36,22 @@ jobs:
       - name: Setup rust target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Build profiled binding and CLI
+        if: matrix.pgo
+        run: |
+          rustup component add llvm-tools-preview
+          node scripts/build.js --profile
+        env:
+          RUST_TARGET: ${{ matrix.target }}
       - uses: bahmutov/npm-install@v1.8.32
+        if: ${{ !matrix.pgo }}
       - name: Build release
+        if: ${{ !matrix.pgo }}
         run: yarn build-release
         env:
           RUST_TARGET: ${{ matrix.target }}
       - name: Build CLI
+        if: ${{ !matrix.pgo }}
         run: |
           cargo build --release --features cli --target ${{ matrix.target }}
           node -e "require('fs').renameSync('target/${{ matrix.target }}/release/${{ matrix.binary }}', '${{ matrix.binary }}')"
@@ -70,22 +81,12 @@ jobs:
       - name: Setup rust target
         run: rustup target add aarch64-apple-darwin
 
-      - uses: bahmutov/npm-install@v1.8.32
-      - name: Build release
-        run: yarn build-release
+      - name: Build profiled binding and CLI
+        run: |
+          rustup component add llvm-tools-preview
+          node scripts/build.js --profile
         env:
           RUST_TARGET: aarch64-apple-darwin
-          JEMALLOC_SYS_WITH_LG_PAGE: 14
-      - name: Build CLI
-        run: |
-          export CC=$(xcrun -f clang);
-          export CXX=$(xcrun -f clang++);
-          SYSROOT=$(xcrun --sdk macosx --show-sdk-path);
-          export CFLAGS="-isysroot $SYSROOT -isystem $SYSROOT";
-          export MACOSX_DEPLOYMENT_TARGET="10.9";
-          cargo build --release --features cli --target aarch64-apple-darwin
-          mv target/aarch64-apple-darwin/release/lightningcss lightningcss
-        env:
           JEMALLOC_SYS_WITH_LG_PAGE: 14
       - name: Strip debug symbols # https://github.com/rust-lang/rust/issues/46034
         run: strip -x *.node lightningcss
@@ -103,9 +104,9 @@ jobs:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
+            pgo: true
             strip: strip
             image: ghcr.io/napi-rs/napi-rs/nodejs-rust:lts-debian
-            setup: npm install --global yarn@1
           - target: aarch64-unknown-linux-gnu
             strip: llvm-strip
             image: ghcr.io/napi-rs/napi-rs/nodejs-rust:lts-debian-aarch64
@@ -144,20 +145,26 @@ jobs:
           wget -q https://dl.google.com/android/repository/android-ndk-r28-linux.zip -O /tmp/ndk.zip
           unzip ndk.zip
 
-      - name: Setup cross compile toolchain
-        if: ${{ matrix.setup }}
-        run: ${{ matrix.setup }}
-
       - name: Setup rust target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Build profiled binding and CLI
+        if: matrix.pgo
+        run: |
+          rustup component add llvm-tools-preview
+          node scripts/build.js --profile
+        env:
+          RUST_TARGET: ${{ matrix.target }}
       - uses: bahmutov/npm-install@v1.8.32
+        if: ${{ !matrix.pgo }}
       - name: Build release
+        if: ${{ !matrix.pgo }}
         run: yarn build-release
         env:
           ANDROID_NDK_LATEST_HOME: /tmp/android-ndk-r28
           RUST_TARGET: ${{ matrix.target }}
       - name: Build CLI
+        if: ${{ !matrix.pgo }}
         env:
           ANDROID_NDK_LATEST_HOME: /tmp/android-ndk-r28
         run: |
