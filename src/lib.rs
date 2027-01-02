@@ -7476,6 +7476,61 @@ mod tests {
       ParserError::SelectorError(SelectorError::UnsupportedPseudoClass("target-current".into()))
     );
 
+    // Tree-structural pseudo-classes after ::part() are known, but not allowed there.
+    // They should get the positional warning, not "not recognized", and stay in the output.
+    let invalid_after_pseudo = ParserError::SelectorError(SelectorError::InvalidPseudoClassAfterPseudoElement);
+    for (source, expected, count) in [
+      (
+        "a::part(foo):empty { color: red }",
+        "a::part(foo):empty {\n  color: red;\n}\n",
+        1,
+      ),
+      (
+        "a::part(foo):not(:empty) { color: red }",
+        "a::part(foo):not(:empty) {\n  color: red;\n}\n",
+        1,
+      ),
+      (
+        "a::part(foo):not(:first-child, :empty) { color: red }",
+        "a::part(foo):not(:first-child, :empty) {\n  color: red;\n}\n",
+        2,
+      ),
+    ] {
+      let warnings = error_recovery_test(source);
+      assert_eq!(warnings.len(), count, "{source}");
+      for warning in &warnings {
+        assert_eq!(warning.kind, invalid_after_pseudo, "{source}");
+      }
+      test(source, expected);
+    }
+
+    // The same pseudo-classes after other pseudo-elements are errors, but they
+    // shouldn't also be reported as unrecognized.
+    for (source, kind) in [
+      ("a::before:empty { color: red }", invalid_after_pseudo.clone()),
+      ("a::before:not(:empty) { color: red }", invalid_after_pseudo.clone()),
+      (
+        "a::part(foo)::before:empty { color: red }",
+        invalid_after_pseudo.clone(),
+      ),
+      (
+        "a::-webkit-scrollbar:empty { color: red }",
+        ParserError::SelectorError(SelectorError::InvalidPseudoClassAfterWebKitScrollbar),
+      ),
+    ] {
+      error_test(source, kind.clone());
+      let warnings = error_recovery_test(source);
+      assert_eq!(warnings.len(), 1, "{source}");
+      assert_eq!(warnings[0].kind, kind, "{source}");
+    }
+
+    let warnings = error_recovery_test("a::part(foo):bogus { color: red }");
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(
+      warnings[0].kind,
+      ParserError::SelectorError(SelectorError::UnsupportedPseudoClass("bogus".into()))
+    );
+
     minify_test(":host {color:red}", ":host{color:red}");
     minify_test(":host(.foo) {color:red}", ":host(.foo){color:red}");
     minify_test("::slotted(span) {color:red", "::slotted(span){color:red}");

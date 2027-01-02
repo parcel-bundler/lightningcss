@@ -94,6 +94,18 @@ impl<'a, 'i> parcel_selectors::parser::Parser<'i> for SelectorParser<'a, 'i> {
   type Impl = Selectors;
   type Error = ParserError<'i>;
 
+  fn parse_tree_structural_pseudo_class_in_invalid_position(
+    &self,
+    loc: SourceLocation,
+    name: CowRcStr<'i>,
+  ) -> Result<PseudoClass<'i>, ParseError<'i, Self::Error>> {
+    // The pseudo-class is known, it just isn't allowed after `::part()`.
+    self
+      .options
+      .warn(loc.new_custom_error(SelectorParseErrorKind::InvalidPseudoClassAfterPseudoElement));
+    Ok(PseudoClass::Custom { name: name.into() })
+  }
+
   fn parse_non_ts_pseudo_class(
     &self,
     loc: SourceLocation,
