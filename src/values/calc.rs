@@ -14,7 +14,6 @@ use cssparser::*;
 use super::angle::Angle;
 use super::length::Length;
 use super::number::CSSNumber;
-use super::percentage::Percentage;
 use super::time::Time;
 
 /// A CSS [math function](https://www.w3.org/TR/css-values-4/#math-function).
@@ -872,6 +871,8 @@ impl<
     // atan2 supports arguments of any <number>, <dimension>, or <percentage>, even ones that wouldn't
     // normally be supported by V. The only requirement is that the arguments be of the same type.
     // Parse them once with leaves of any of these types, then check that the types match.
+    // Percentages are left out because they make the result relative to a percentage rather than a plain
+    // <angle>. That is invalid where percentages aren't allowed (e.g. in `rotate`), and unknown elsewhere.
     let parse_ident = |v: &str| match parse_ident(v) {
       Some(Calc::Number(v)) => Some(Calc::Number(v)),
       _ => None,
@@ -928,7 +929,6 @@ impl<
 #[derive(Debug, Clone, PartialEq)]
 enum Atan2Arg {
   Length(Length),
-  Percentage(Percentage),
   Angle(Angle),
   Time(Time),
   /// A sum of values of different types, which is invalid. `AddInternal::add` can't fail.
@@ -941,10 +941,6 @@ macro_rules! match_same_type {
     match ($a, $b) {
       (Atan2Arg::Length($x), Atan2Arg::Length($y)) => {
         let $wrap = Atan2Arg::Length;
-        $body
-      }
-      (Atan2Arg::Percentage($x), Atan2Arg::Percentage($y)) => {
-        let $wrap = Atan2Arg::Percentage;
         $body
       }
       (Atan2Arg::Angle($x), Atan2Arg::Angle($y)) => {
@@ -965,9 +961,6 @@ impl<'i> Parse<'i> for Atan2Arg {
     if let Ok(v) = input.try_parse(Length::parse) {
       return Ok(Atan2Arg::Length(v));
     }
-    if let Ok(v) = input.try_parse(Percentage::parse) {
-      return Ok(Atan2Arg::Percentage(v));
-    }
     if let Ok(v) = input.try_parse(Angle::parse) {
       return Ok(Atan2Arg::Angle(v));
     }
@@ -981,7 +974,6 @@ impl std::ops::Mul<f32> for Atan2Arg {
   fn mul(self, other: f32) -> Self {
     match self {
       Atan2Arg::Length(v) => Atan2Arg::Length(v * other),
-      Atan2Arg::Percentage(v) => Atan2Arg::Percentage(v * other),
       Atan2Arg::Angle(v) => Atan2Arg::Angle(v * other),
       Atan2Arg::Time(v) => Atan2Arg::Time(v * other),
       Atan2Arg::Mixed => Atan2Arg::Mixed,
@@ -1009,7 +1001,6 @@ impl TryMap for Atan2Arg {
   fn try_map<F: FnOnce(f32) -> f32>(&self, op: F) -> Option<Self> {
     match self {
       Atan2Arg::Length(v) => v.try_map(op).map(Atan2Arg::Length),
-      Atan2Arg::Percentage(v) => v.try_map(op).map(Atan2Arg::Percentage),
       Atan2Arg::Angle(v) => v.try_map(op).map(Atan2Arg::Angle),
       Atan2Arg::Time(v) => v.try_map(op).map(Atan2Arg::Time),
       Atan2Arg::Mixed => None,
@@ -1021,7 +1012,6 @@ impl TrySign for Atan2Arg {
   fn try_sign(&self) -> Option<f32> {
     match self {
       Atan2Arg::Length(v) => v.try_sign(),
-      Atan2Arg::Percentage(v) => v.try_sign(),
       Atan2Arg::Angle(v) => v.try_sign(),
       Atan2Arg::Time(v) => v.try_sign(),
       Atan2Arg::Mixed => None,
