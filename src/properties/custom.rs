@@ -490,6 +490,18 @@ impl<'i> TokenList<'i> {
   where
     W: std::fmt::Write,
   {
+    self.to_css_with_options(dest, is_custom_property, false)
+  }
+
+  fn to_css_with_options<W>(
+    &self,
+    dest: &mut Printer<W>,
+    is_custom_property: bool,
+    preserve_resolution_units: bool,
+  ) -> Result<(), PrinterError>
+  where
+    W: std::fmt::Write,
+  {
     for token_or_value in self.0.iter() {
       match token_or_value {
         TokenOrValue::Color(color) => {
@@ -530,7 +542,16 @@ impl<'i> TokenList<'i> {
           v.to_css(dest)?;
         }
         TokenOrValue::Resolution(v) => {
-          v.to_css(dest)?;
+          if preserve_resolution_units {
+            // Safari only supports the x unit in image-set(). In other places,
+            // x was added as an alias later. Temporarily ignore the targets.
+            let targets = std::mem::take(&mut dest.targets.current);
+            let res = v.to_css(dest);
+            dest.targets.current = targets;
+            res?;
+          } else {
+            v.to_css(dest)?;
+          }
         }
         TokenOrValue::DashedIdent(v) => {
           v.to_css(dest)?;
@@ -1433,7 +1454,9 @@ impl<'i> Function<'i> {
   {
     self.name.to_css(dest)?;
     dest.write_char('(')?;
-    self.arguments.to_css(dest, is_custom_property)?;
+    let is_image_set =
+      self.name.0.eq_ignore_ascii_case("image-set") || self.name.0.eq_ignore_ascii_case("-webkit-image-set");
+    self.arguments.to_css_with_options(dest, is_custom_property, is_image_set)?;
     dest.write_char(')')
   }
 

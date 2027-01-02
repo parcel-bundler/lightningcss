@@ -19919,6 +19919,23 @@ mod tests {
       },
     );
 
+    let safari13 = Some(Browsers {
+      safari: Some(13 << 16),
+      ..Browsers::default()
+    });
+    minify_test_with_options_and_browsers(
+      ".foo { --fallback: red; background: image-set(url(a.png) 1x, url(b.png) 2x), var(--fallback); }",
+      ".foo{--fallback:red;background:image-set(url(a.png) 1x, url(b.png) 2x), var(--fallback)}",
+      ParserOptions::default(),
+      safari13,
+    );
+    minify_test_with_options_and_browsers(
+      ".foo { --fallback: red; background: -webkit-image-set(url(a.png) 1x, url(b.png) 2x), var(--fallback); }",
+      ".foo{--fallback:red;background:-webkit-image-set(url(a.png) 1x, url(b.png) 2x), var(--fallback)}",
+      ParserOptions::default(),
+      safari13,
+    );
+
     for property in &[
       "background",
       "background-image",
