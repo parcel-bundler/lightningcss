@@ -705,8 +705,10 @@ macro_rules! define_properties {
             $(#[$meta])*
             PropertyId::$property$((vp_name!($vp, prefix)))? $(if options.$condition.is_some())? => {
               if let Ok(c) = <$type>::parse_with_options(input, options) {
-                if input.expect_exhausted().is_ok() {
-                  return Ok(Property::$property(c $(, vp_name!($vp, prefix))?))
+                let property = Property::$property(c $(, vp_name!($vp, prefix))?);
+                // Lists are parsed one item at a time, so `none` among other transitions is caught here.
+                if input.expect_exhausted().is_ok() && !transition::has_none_in_list(&property) {
+                  return Ok(property)
                 }
               }
             },
