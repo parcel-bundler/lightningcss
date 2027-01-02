@@ -19451,6 +19451,97 @@ mod tests {
       },
     );
 
+    // Values which contain `var()` are prefixed as well.
+    for (property, prefixed) in [
+      ("user-select", "-webkit-user-select"),
+      ("hyphens", "-webkit-hyphens"),
+      ("appearance", "-webkit-appearance"),
+      ("print-color-adjust", "-webkit-print-color-adjust"),
+      ("box-decoration-break", "-webkit-box-decoration-break"),
+    ] {
+      prefix_test(
+        &format!(".foo {{ {property}: var(--value, none) }}"),
+        &format!(".foo {{\n  {prefixed}: var(--value, none);\n  {property}: var(--value, none);\n}}\n"),
+        Browsers {
+          safari: Some(14 << 16),
+          ..Browsers::default()
+        },
+      );
+    }
+
+    prefix_test(
+      r#"
+      .foo {
+        -webkit-user-select: var(--user-select);
+        -moz-user-select: var(--user-select);
+        user-select: var(--user-select);
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        user-select: var(--user-select);
+      }
+    "#},
+      Browsers {
+        firefox: Some(80 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    // Another property with the same value in a later rule is kept.
+    prefix_test(
+      r#"
+      .foo {
+        user-select: var(--value);
+      }
+      .bar {
+        hyphens: var(--value);
+        user-select: var(--value);
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        -webkit-user-select: var(--value);
+        user-select: var(--value);
+      }
+
+      .bar {
+        -webkit-hyphens: var(--value);
+        hyphens: var(--value);
+        -webkit-user-select: var(--value);
+        user-select: var(--value);
+      }
+    "#},
+      Browsers {
+        safari: Some(14 << 16),
+        ..Browsers::default()
+      },
+    );
+
+    prefix_test(
+      r#"
+      .foo {
+        user-select: none;
+        user-select: var(--user-select);
+        user-select: none;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-user-select: var(--user-select);
+        user-select: var(--user-select);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+    "#},
+      Browsers {
+        safari: Some(17 << 16),
+        ..Browsers::default()
+      },
+    );
+
     prefix_test(
       r#"
       .foo {

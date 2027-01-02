@@ -45,6 +45,29 @@ macro_rules! define_prefixes {
               dest.push(Property::$name(val.clone(), prefixes))
             }
           )+
+          // The value could not be parsed, e.g. because it contains `var()`.
+          Property::Unparsed(val) => match val.property_id {
+            $(
+              PropertyId::$name(prefix) => {
+                if let Some(i) = self.$name {
+                  if let Some(Property::Unparsed(cur)) = dest.get_mut(i) {
+                    // If the value is the same, update the prefix. The index can be from an
+                    // earlier rule, and then belong to another property in this one.
+                    if matches!(cur.property_id, PropertyId::$name(_)) && val.value == cur.value {
+                      let prefixes = cur.property_id.prefix() | prefix;
+                      cur.property_id = PropertyId::$name(context.targets.prefixes(prefixes, Feature::$name));
+                      return true
+                    }
+                  }
+                }
+
+                let prefixes = context.targets.prefixes(prefix, Feature::$name);
+                self.$name = Some(dest.len());
+                dest.push(Property::Unparsed(val.with_property_id(PropertyId::$name(prefixes))))
+              }
+            )+
+            _ => return false
+          }
           _ => return false
         }
 
