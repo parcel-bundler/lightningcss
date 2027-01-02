@@ -6,6 +6,7 @@ use crate::error::{MinifyError, PrinterError};
 use crate::parser::DefaultAtRule;
 use crate::printer::Printer;
 use crate::selector::{is_pure_css_modules_selector, SelectorList};
+use crate::targets::Features;
 use crate::traits::ToCss;
 #[cfg(feature = "visitor")]
 use crate::visitor::Visit;
@@ -96,10 +97,17 @@ impl<'i, T: ToCss> ToCss for ScopeRule<'i, T> {
     dest.write_char('{')?;
     dest.indent();
     dest.newline()?;
+    // Every browser that supports @scope also supports nesting, so keep nesting as-is
+    // instead of replacing & with :scope, which would change its specificity.
     // Nested style rules within @scope are implicitly relative to the <scope-start>
     // so clear our style context while printing them to avoid replacing & ourselves.
     // https://drafts.csswg.org/css-cascade-6/#scoped-rules
-    dest.with_cleared_context(|dest| self.rules.to_css(dest))?;
+    let targets = dest.targets.current;
+    dest.targets.current.include.remove(Features::Nesting);
+    dest.targets.current.exclude.insert(Features::Nesting);
+    let res = dest.with_cleared_context(|dest| self.rules.to_css(dest));
+    dest.targets.current = targets;
+    res?;
     dest.dedent();
     dest.newline()?;
     dest.write_char('}')
