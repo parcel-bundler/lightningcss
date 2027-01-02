@@ -1036,10 +1036,8 @@ fn merge_style_rules<'i, T>(
   last_style_rule: &mut StyleRule<'i, T>,
   context: &mut MinifyContext<'_, 'i>,
 ) -> bool {
-  // Merge declarations if the selectors are equivalent, and both are compatible with all targets.
+  // Merge declarations if the selectors are equivalent.
   if style.selectors == last_style_rule.selectors
-    && style.is_compatible(context.targets.current)
-    && last_style_rule.is_compatible(context.targets.current)
     && style.rules.0.is_empty()
     && last_style_rule.rules.0.is_empty()
     && (!context.css_modules || style.loc.source_index == last_style_rule.loc.source_index)
