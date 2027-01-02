@@ -12360,6 +12360,14 @@ mod tests {
   #[test]
   fn test_transitions() {
     minify_test(
+      ".foo { transition: inherit; transition-property: opacity }",
+      ".foo{transition:inherit;transition-property:opacity}",
+    );
+    minify_test(
+      ".foo { transition: inherit; transition-duration: 1s }",
+      ".foo{transition:inherit;transition-duration:1s}",
+    );
+    minify_test(
       ".foo { transition: opacity 1s allow-discrete }",
       ".foo{transition:opacity 1s allow-discrete}",
     );
