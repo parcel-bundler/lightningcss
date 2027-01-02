@@ -167,6 +167,17 @@ macro_rules! define_fallbacks {
             };
 
             context.add_unparsed_fallbacks(&mut unparsed);
+            // An unparsed value may use syntax that some browsers reject at parse
+            // time (e.g. a relative color that could not be resolved, or var()),
+            // in which case the previous declaration is the author's fallback.
+            // Keep it, like other properties do, instead of replacing it. A
+            // previous unparsed declaration can still be replaced, since any
+            // parsed fallback before it has already been kept.
+            if let Some(i) = *index {
+              if !matches!(dest[i], Property::Unparsed(_)) {
+                *index = None;
+              }
+            }
             (Property::Unparsed(unparsed), index)
           }
           _ => return false

@@ -20792,6 +20792,7 @@ mod tests {
     "#,
       indoc! {r#"
       .foo {
+        color: red;
         color: var(--foo, color(display-p3 .643308 .192455 .167712));
       }
 
@@ -20807,6 +20808,47 @@ mod tests {
         ..Browsers::default()
       },
     );
+
+    // A fallback declaration before an unparsed value must be kept: browsers
+    // that reject the unparsed syntax at parse time (e.g. relative colors, or
+    // var() in very old browsers) would otherwise lose the fallback. This
+    // matches other properties, e.g. `width: 200px; width: var(--foo)`.
+    minify_test(
+      ".foo { color: blue; color: lch(from currentColor l c h) }",
+      ".foo{color:#00f;color:lch(from currentColor l c h)}",
+    );
+    minify_test(
+      ".foo { color: red; color: var(--foo) }",
+      ".foo{color:red;color:var(--foo)}",
+    );
+    minify_test(
+      ".foo { filter: blur(5px); filter: var(--foo) }",
+      ".foo{filter:blur(5px);filter:var(--foo)}",
+    );
+    minify_test(
+      ".foo { backdrop-filter: blur(5px); backdrop-filter: var(--foo) }",
+      ".foo{backdrop-filter:blur(5px);backdrop-filter:var(--foo)}",
+    );
+    minify_test(
+      ".foo { text-shadow: 1px 1px red; text-shadow: var(--foo) }",
+      ".foo{text-shadow:1px 1px red;text-shadow:var(--foo)}",
+    );
+    minify_test(
+      ".foo { fill: red; fill: var(--foo); stroke: blue; stroke: var(--bar) }",
+      ".foo{fill:red;fill:var(--foo);stroke:#00f;stroke:var(--bar)}",
+    );
+    minify_test(
+      ".foo { caret-color: red; caret-color: var(--foo) }",
+      ".foo{caret-color:red;caret-color:var(--foo)}",
+    );
+    // A later unparsed declaration still replaces an earlier unparsed one,
+    // keeping only the parsed fallback before them.
+    minify_test(
+      ".foo { color: red; color: var(--foo); color: var(--bar) }",
+      ".foo{color:red;color:var(--bar)}",
+    );
+    // A later parsed declaration still replaces an earlier unparsed one.
+    minify_test(".foo { color: var(--foo); color: red }", ".foo{color:red}");
 
     prefix_test(
       r#"
