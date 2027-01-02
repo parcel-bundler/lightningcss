@@ -17,7 +17,11 @@ let dec = new TextDecoder();
 let inputs = document.querySelectorAll('input[type=number]');
 
 async function loadVersions() {
-  const { versions } = await fetch('https://data.jsdelivr.com/v1/package/npm/lightningcss-wasm').then(r => r.json());
+  const response = await fetch('https://data.jsdelivr.com/v1/package/npm/lightningcss-wasm');
+  if (!response.ok) {
+    throw new Error(`Version list request failed: ${response.status}`);
+  }
+  const { versions } = await response.json();
   versions
     .map(v => {
       const option = document.createElement('option');
@@ -132,10 +136,6 @@ function reflectPlaygroundState(playgroundState) {
 
   if (playgroundState.unusedSymbols) {
     unusedSymbols.value = playgroundState.unusedSymbols.join('\n');
-  }
-
-  if (playgroundState.version) {
-    version.value = playgroundState.version;
   }
 }
 
@@ -370,11 +370,21 @@ function renderFeatures(parent, name) {
 }
 
 async function main() {
+  let state = loadPlaygroundState();
+  version.disabled = true;
+  const versionsReady = loadVersions().catch(error => console.warn('Could not load playground versions:', error));
+  // A shared version must exist in the select before loading its compiler.
+  if (state.version && state.version !== 'local') {
+    await versionsReady;
+    if (Array.from(version.options).some(option => option.value === state.version)) {
+      version.value = state.version;
+    }
+  }
+
   await loadWasm();
   renderFeatures(include, 'include');
   renderFeatures(exclude, 'exclude');
 
-  let state = loadPlaygroundState();
   reflectPlaygroundState(state);
 
   editor = new EditorView({
@@ -419,11 +429,12 @@ async function main() {
   update();
   sidebar.oninput = update;
 
-  await loadVersions();
+  await versionsReady;
   version.onchange = async () => {
     await loadWasm();
     update();
   };
+  version.disabled = false;
 }
 
 main();
