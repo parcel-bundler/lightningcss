@@ -8889,6 +8889,19 @@ mod tests {
       ".foo{width:calc(max(1em,2vw) - min(1px,1vw))}",
     );
     minify_test(".foo { width: calc(1px + 1) }", ".foo{width:calc(1px + 1)}");
+    // Adding a number to a length is invalid, so it must not be merged with valid declarations.
+    minify_test(
+      ".foo { margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: calc(1 + 1px) }",
+      ".foo{margin-top:1px;margin-bottom:1px;margin-right:1px;margin-left:calc(1 + 1px)}",
+    );
+    minify_test(
+      ".foo { margin: 1px; margin-left: calc(1px - 1) }",
+      ".foo{margin:1px;margin-left:calc(1px - 1)}",
+    );
+    minify_test(
+      ".foo { margin: 1px; margin-left: calc(1px * (1 + 2)) }",
+      ".foo{margin:1px 1px 1px 3px}",
+    );
     minify_test(".foo { width: calc( (1em - calc( 10px + 1em)) / 2) }", ".foo{width:0}");
     minify_test(
       ".foo { width: calc((100px - 1em) + (-50px + 1em)) }",
@@ -9146,11 +9159,11 @@ mod tests {
     );
     minify_test(
       ".foo { width: calc(100% - 30px - 1 - 2) }",
-      ".foo{width:calc(100% - 30px - 3)}",
+      ".foo{width:calc(100% - 30px - 1 - 2)}",
     );
     minify_test(
       ".foo { width: calc(1 - 2 - 100% - 30px) }",
-      ".foo{width:calc(-1 - 100% - 30px)}",
+      ".foo{width:calc(1 - 2 - 100% - 30px)}",
     );
     minify_test(
       ".foo { width: calc(2 * min(1px, 1vmin) - min(1px, 1vmin)); }",
@@ -9170,7 +9183,7 @@ mod tests {
     );
     minify_test(
       ".foo { width: calc((1 + 2px) + (3 + 4px)); }",
-      ".foo{width:calc(4 + 6px)}",
+      ".foo{width:calc((1 + 2px) + (3 + 4px))}",
     );
     minify_test(
       ".foo { width: calc((1em - 2px) + (3px - 4em)); }",
@@ -9182,7 +9195,7 @@ mod tests {
     );
     minify_test(
       ".foo { width: calc((1 + 2px) + (-1 + 3px)); }",
-      ".foo{width:calc(0 + 5px)}",
+      ".foo{width:calc((1 + 2px) + (-1 + 3px))}",
     );
     minify_test(
       ".foo { width: calc((1px + 1%) - (2em + 3vw)); }",
@@ -9327,6 +9340,11 @@ mod tests {
 
     minify_test(".foo { rotate: atan2(1px, -1px)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1vw, -1vw)", ".foo{rotate:135deg}");
+    minify_test(".foo { rotate: atan2(1px * sign(2px), 1px)", ".foo{rotate:45deg}");
+    minify_test(
+      ".foo { rotate: atan2(1px * sign(2vw), 1px)",
+      ".foo{rotate:atan2(1px * sign(2vw), 1px)}",
+    );
     minify_test(".foo { rotate: atan2(1, -1)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1ms, -1ms)", ".foo{rotate:135deg}");
     minify_test(".foo { rotate: atan2(1%, -1%)", ".foo{rotate:135deg}");
@@ -9409,7 +9427,30 @@ mod tests {
     minify_test(".foo { width: abs(-1px)", ".foo{width:1px}");
     minify_test(".foo { width: abs(1%)", ".foo{width:abs(1%)}"); // spec says percentages must be against resolved value
 
-    minify_test(".foo { width: calc(10px * sign(-1vw)", ".foo{width:0}");
+    minify_test(".foo { left: calc(10px * sign(-1in)", ".foo{left:-10px}");
+    minify_test(".foo { width: calc(10px * sign(0em)", ".foo{width:0}");
+    // Relative lengths may resolve to zero, so the sign is not known.
+    minify_test(
+      ".foo { width: calc(10px * sign(-1vw)",
+      ".foo{width:calc(10px * sign(-1vw))}",
+    );
+    minify_test(
+      ".foo { width: calc(sign(1em) * 10px) }",
+      ".foo{width:calc(sign(1em) * 10px)}",
+    );
+    minify_test(
+      ".foo { margin-left: calc(5px + 10px * sign(1em)) }",
+      ".foo{margin-left:calc(5px + 10px * sign(1em))}",
+    );
+    // sign() is a number, so it is not a valid length.
+    minify_test(
+      ".foo { margin: 1px; margin-left: sign(1em) }",
+      ".foo{margin:1px;margin-left:sign(1em)}",
+    );
+    minify_test(
+      ".foo { margin: 1px; margin-left: calc(1px + sign(1em)) }",
+      ".foo{margin:1px;margin-left:calc(1px + sign(1em))}",
+    );
     minify_test(
       ".foo { width: calc(10px * sign(1%)",
       ".foo{width:calc(10px * sign(1%))}",

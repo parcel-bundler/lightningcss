@@ -7721,44 +7721,6 @@
       ]
     },
     {
-      "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#7d46cbd395527f5a:0",
-      "property": "background-image",
-      "value": "conic-gradient(red calc(50% + 0), blue)",
-      "lane": "parser",
-      "modes": [
-        "minify",
-        "lower-minify"
-      ],
-      "outcome": {
-        "code": "background-image:conic-gradient(red calc(50% + 0),#00f)",
-        "recognition": "typed",
-        "status": "invalid-typed"
-      },
-      "review": "math-dimensions",
-      "corpora": [
-        "discovery"
-      ]
-    },
-    {
-      "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#7d46cbd395527f5a:0",
-      "property": "background-image",
-      "value": "conic-gradient(red calc(50% + 0), blue)",
-      "lane": "parser",
-      "modes": [
-        "print",
-        "lower"
-      ],
-      "outcome": {
-        "code": "background-image: conic-gradient(red calc(50% + 0), #00f)",
-        "recognition": "typed",
-        "status": "invalid-typed"
-      },
-      "review": "math-dimensions",
-      "corpora": [
-        "discovery"
-      ]
-    },
-    {
       "id": "css/css-images/parsing/gradient-position-invalid.html#08593af0a09c33d8:0",
       "property": "background-image",
       "value": "radial-gradient(at left 4px top, red, blue)",

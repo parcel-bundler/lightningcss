@@ -262,6 +262,31 @@ pub enum Calc<V> {
   Function(Box<MathFunction<V>>),
 }
 
+impl<V> Calc<V> {
+  /// Returns whether the expression resolves to a `<number>`, as opposed to a value of type `V`.
+  pub(crate) fn is_number(&self) -> bool {
+    match self {
+      Calc::Number(_) => true,
+      Calc::Value(_) => false,
+      // Both operands of a sum have the same type, so only one needs to be checked.
+      Calc::Sum(a, _) => a.is_number(),
+      Calc::Product(_, v) => v.is_number(),
+      Calc::Function(f) => match &**f {
+        // sign() always resolves to a number, regardless of the type of its argument.
+        MathFunction::Sign(_) => true,
+        MathFunction::Calc(v) | MathFunction::Abs(v) => v.is_number(),
+        MathFunction::Min(args) | MathFunction::Max(args) | MathFunction::Hypot(args) => {
+          args.iter().all(|arg| arg.is_number())
+        }
+        MathFunction::Clamp(a, b, c) => a.is_number() && b.is_number() && c.is_number(),
+        MathFunction::Round(_, a, b) | MathFunction::Rem(a, b) | MathFunction::Mod(a, b) => {
+          a.is_number() && b.is_number()
+        }
+      },
+    }
+  }
+}
+
 impl<V: IsCompatible> IsCompatible for Calc<V> {
   fn is_compatible(&self, browsers: Browsers) -> bool {
     match self {
@@ -558,11 +583,11 @@ impl<
           match &v {
             Calc::Number(n) => return Ok(Calc::Number(n.sign())),
             Calc::Value(v) => {
-              // First map so we ignore percentages, which must be resolved to their
-              // computed value in order to determine the sign.
-              if let Some(v) = v.try_map(|s| s.sign()) {
+              // Percentages and relative lengths must be resolved to their computed
+              // value in order to determine the sign.
+              if let Some(sign) = v.try_known_sign() {
                 // sign() always resolves to a number.
-                return Ok(Calc::Number(v.try_sign().unwrap()));
+                return Ok(Calc::Number(sign));
               }
             }
             _ => {}
@@ -586,21 +611,20 @@ impl<
           if input.is_exhausted() {
             break; // allow trailing whitespace
           }
-          match *input.next()? {
-            Token::Delim('+') => {
-              let next = Calc::parse_product(input, parse_ident)?;
-              cur = cur.add(next).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
-            }
-            Token::Delim('-') => {
-              let mut rhs = Calc::parse_product(input, parse_ident)?;
-              rhs = rhs * -1.0;
-              cur = cur.add(rhs).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
-            }
+          let next = match *input.next()? {
+            Token::Delim('+') => Self::parse_product(input, parse_ident)?,
+            Token::Delim('-') => Self::parse_product(input, parse_ident)? * -1.0,
             ref t => {
               let t = t.clone();
               return Err(input.new_unexpected_token_error(t));
             }
+          };
+          // A number can only be added to another number.
+          // https://drafts.csswg.org/css-values-4/#calc-type-checking
+          if cur.is_number() != next.is_number() {
+            return Err(input.new_custom_error(ParserError::InvalidValue));
           }
+          cur = cur.add(next).map_err(|_| input.new_custom_error(ParserError::InvalidValue))?;
         }
         _ => {
           input.reset(&start);
@@ -1024,6 +1048,16 @@ impl TrySign for Atan2Arg {
       Atan2Arg::Percentage(v) => v.try_sign(),
       Atan2Arg::Angle(v) => v.try_sign(),
       Atan2Arg::Time(v) => v.try_sign(),
+      Atan2Arg::Mixed => None,
+    }
+  }
+
+  fn try_known_sign(&self) -> Option<f32> {
+    match self {
+      Atan2Arg::Length(v) => v.try_known_sign(),
+      Atan2Arg::Percentage(v) => v.try_known_sign(),
+      Atan2Arg::Angle(v) => v.try_known_sign(),
+      Atan2Arg::Time(v) => v.try_known_sign(),
       Atan2Arg::Mixed => None,
     }
   }
