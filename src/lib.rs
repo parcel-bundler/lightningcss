@@ -11815,6 +11815,41 @@ mod tests {
       },
     );
 
+    // When none of the selectors are compatible, the @supports fallbacks should only be
+    // generated for the split rules, not for the empty original rule.
+    prefix_test(
+      r#"
+      :focus-within, :focus-visible {
+        --color: lab(40% 56.6 39);
+      }
+      "#,
+      indoc! {r#"
+      :focus-within {
+        --color: #b32323;
+      }
+
+      @supports (color: lab(0% 0 0)) {
+        :focus-within {
+          --color: lab(40% 56.6 39);
+        }
+      }
+
+      :focus-visible {
+        --color: #b32323;
+      }
+
+      @supports (color: lab(0% 0 0)) {
+        :focus-visible {
+          --color: lab(40% 56.6 39);
+        }
+      }
+      "#},
+      Browsers {
+        safari: Some(9 << 16),
+        ..Browsers::default()
+      },
+    );
+
     prefix_test(
       r#"
       :hover, :focus-visible {
