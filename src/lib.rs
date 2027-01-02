@@ -6820,7 +6820,7 @@ mod tests {
         line-height: 1.2em;
       }
     "#,
-      indoc! {".foo{font:italic small-caps 700 125% 12px/1.2em Helvetica,Times New Roman,sans-serif}"
+      indoc! {".foo{font:italic small-caps 700 expanded 12px/1.2em Helvetica,Times New Roman,sans-serif}"
       },
     );
 
@@ -6864,6 +6864,47 @@ mod tests {
       }
     "#,
       indoc! {".foo{font-family:Helvetica,Times New Roman,sans-serif;font-size:12px;font-stretch:125%}"
+      },
+    );
+
+    // The font shorthand only accepts font-stretch keywords, not percentages.
+    minify_test(".foo { font: condensed 12px serif }", ".foo{font:condensed 12px serif}");
+    minify_test(
+      ".foo { font: italic 700 ultra-expanded 12px/1.2 serif }",
+      ".foo{font:italic 700 ultra-expanded 12px/1.2 serif}",
+    );
+    minify_test(
+      ".foo { font: 12px serif; font-stretch: 75% }",
+      ".foo{font:condensed 12px serif}",
+    );
+    minify_test(".foo { font: 12px serif; font-stretch: 100% }", ".foo{font:12px serif}");
+    minify_test(
+      ".foo { font: 12px serif; font-stretch: 80% }",
+      ".foo{font-family:serif;font-size:12px;font-style:normal;font-variant-caps:normal;font-weight:400;font-stretch:80%;line-height:normal}",
+    );
+    test(
+      r#"
+      .foo {
+        font-family: serif;
+        font-size: 12px;
+        font-weight: bold;
+        font-style: italic;
+        font-stretch: 80%;
+        font-variant-caps: normal;
+        line-height: 1.2em;
+      }
+    "#,
+      indoc! {r#"
+      .foo {
+        font-family: serif;
+        font-size: 12px;
+        font-style: italic;
+        font-variant-caps: normal;
+        font-weight: bold;
+        font-stretch: 80%;
+        line-height: 1.2em;
+      }
+    "#
       },
     );
 

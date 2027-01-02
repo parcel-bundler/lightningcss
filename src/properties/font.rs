@@ -278,6 +278,33 @@ impl ToCss for FontStretch {
   }
 }
 
+impl FontStretch {
+  /// Returns the keyword for this value, if it is a keyword or a percentage equal to one.
+  /// The `font` shorthand only accepts keywords.
+  fn to_keyword(&self) -> Option<FontStretchKeyword> {
+    use FontStretchKeyword::*;
+    match self {
+      FontStretch::Keyword(keyword) => Some(keyword.clone()),
+      FontStretch::Percentage(val) => [
+        Normal,
+        UltraCondensed,
+        ExtraCondensed,
+        Condensed,
+        SemiCondensed,
+        SemiExpanded,
+        Expanded,
+        ExtraExpanded,
+        UltraExpanded,
+      ]
+      .into_iter()
+      .find(|keyword| {
+        let percentage: Percentage = keyword.into();
+        percentage == val.0
+      }),
+    }
+  }
+}
+
 impl IsCompatible for FontStretch {
   fn is_compatible(&self, browsers: crate::targets::Browsers) -> bool {
     match self {
@@ -774,9 +801,17 @@ impl<'i> ToCss for Font<'i> {
       dest.write_char(' ')?;
     }
 
-    if self.stretch != FontStretch::default() {
-      self.stretch.to_css(dest)?;
-      dest.write_char(' ')?;
+    // The shorthand only accepts keywords, so don't write a percentage even when minifying.
+    match self.stretch.to_keyword() {
+      Some(FontStretchKeyword::Normal) => {}
+      Some(keyword) => {
+        keyword.to_css(dest)?;
+        dest.write_char(' ')?;
+      }
+      None => {
+        self.stretch.to_css(dest)?;
+        dest.write_char(' ')?;
+      }
     }
 
     self.size.to_css(dest)?;
@@ -952,7 +987,7 @@ impl<'i> FontHandler<'i> {
       && size.is_some()
       && style.is_some()
       && weight.is_some()
-      && stretch.is_some()
+      && stretch.as_ref().map_or(false, |stretch| stretch.to_keyword().is_some())
       && line_height.is_some()
       && variant_caps.is_some()
     {
